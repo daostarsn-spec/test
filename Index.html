@@ -1,0 +1,3092 @@
+<!doctype html>
+<html lang="th" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบจัดการห้องพยาบาล มทร.พระนคร</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="/_sdk/data_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&amp;family=Sarabun:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script>
+tailwind.config={theme:{extend:{colors:{primary:'#0e7490',primaryDark:'#0c6378',accent:'#f59e0b',surface:'#f0fdfa',danger:'#ef4444',success:'#10b981'},fontFamily:{thai:['Sarabun','Noto Sans Thai','sans-serif']}}}}
+</script>
+  <style>
+*{font-family:'Sarabun','Noto Sans Thai',sans-serif}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:#0e7490;border-radius:3px}
+.fade-in{animation:fadeIn .3s ease}@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.sidebar-item{transition:all .2s}
+.sidebar-item:hover,.sidebar-item.active{background:rgba(255,255,255,.15);border-left:3px solid #f59e0b}
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid #e0f2fe}
+.btn-primary{background:#0e7490;color:#fff;padding:8px 16px;border-radius:8px;font-weight:500;transition:all .2s}
+.btn-primary:hover{background:#0c6378}
+.btn-danger{background:#ef4444;color:#fff;padding:8px 16px;border-radius:8px;font-weight:500;transition:all .2s}
+.btn-danger:hover{background:#dc2626}
+.btn-secondary{background:#e0f2fe;color:#0e7490;padding:8px 16px;border-radius:8px;font-weight:500;transition:all .2s}
+.btn-secondary:hover{background:#bae6fd}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:50}
+.input-field{width:100%;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;transition:border .2s}
+.input-field:focus{outline:none;border-color:#0e7490;box-shadow:0 0 0 2px rgba(14,116,144,.15)}
+select.input-field{appearance:auto}
+.toast{position:fixed;top:20px;right:20px;z-index:100;padding:12px 20px;border-radius:8px;color:#fff;font-weight:500;animation:fadeIn .3s ease}
+.stat-card{border-radius:12px;padding:16px;color:#fff;position:relative;overflow:hidden}
+.stat-card::after{content:'';position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.1)}
+.table-row:hover{background:#f0fdfa}
+.badge{padding:2px 8px;border-radius:12px;font-size:12px;font-weight:500}
+@media print{.no-print{display:none!important}}
+</style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full bg-gray-50">
+  <div id="app" class="h-full w-full overflow-auto"><!-- LOGIN SCREEN -->
+   <div id="loginScreen" class="h-full w-full flex items-center justify-center" style="background:linear-gradient(135deg,#0e7490 0%,#065f73 50%,#064e5e 100%)">
+    <div class="w-full max-w-md mx-4 fade-in">
+     <div class="text-center mb-6">
+      <div class="inline-flex items-center justify-center w-20 h-20 bg-white rounded-2xl shadow-lg mb-4"><span class="text-4xl">🏥</span>
+      </div>
+      <h1 class="text-2xl font-bold text-white">ระบบจัดการห้องพยาบาล</h1>
+      <p class="text-cyan-200 mt-1">มหาวิทยาลัยเทคโนโลยีราชมงคลพระนคร</p>
+      <p class="text-xs text-cyan-300 mt-2 bg-cyan-800/40 inline-block px-3 py-1 rounded-full">⚠️ Demo / ระบบสาธิต</p>
+     </div>
+     <div class="card p-8">
+      <h2 class="text-lg font-semibold text-gray-700 mb-4 text-center">เข้าสู่ระบบ</h2>
+      <form id="loginForm" onsubmit="return false">
+       <div class="mb-4"><label for="loginEmail" class="block text-sm font-medium text-gray-600 mb-1">อีเมล</label> <input type="email" id="loginEmail" class="input-field" placeholder="กรอกอีเมล">
+       </div>
+       <div class="mb-6"><label for="loginPass" class="block text-sm font-medium text-gray-600 mb-1">รหัสผ่าน</label> <input type="password" id="loginPass" class="input-field" placeholder="กรอกรหัสผ่าน">
+       </div><button type="button" onclick="handleLogin()" class="btn-primary w-full py-3 text-lg">เข้าสู่ระบบ</button>
+       <p id="loginError" class="text-red-500 text-sm mt-3 text-center hidden">อีเมลหรือรหัสผ่านไม่ถูกต้อง</p>
+      </form>
+     </div>
+    </div>
+   </div><!-- MAIN APP -->
+   <div id="mainApp" class="h-full w-full hidden" style="display:none">
+    <div class="flex h-full"><!-- SIDEBAR -->
+     <aside id="sidebar" class="w-64 min-w-[256px] bg-gradient-to-b from-primary to-primaryDark text-white flex flex-col no-print" style="background:linear-gradient(180deg,#0e7490,#064e5e)">
+      <div class="p-4 border-b border-white/10">
+       <div class="flex items-center gap-3"><span class="text-2xl">🏥</span>
+        <div>
+         <h2 class="font-bold text-sm leading-tight" id="sidebarTitle">ห้องพยาบาล มทร.พระนคร</h2>
+         <p class="text-[10px] text-cyan-200">Health Clinic Management</p>
+        </div>
+       </div>
+      </div>
+      <nav class="flex-1 py-2 overflow-auto">
+       <div onclick="navigateTo('dashboard')" class="sidebar-item active flex items-center gap-3 px-4 py-3 cursor-pointer text-sm" data-page="dashboard"><i data-lucide="layout-dashboard" style="width:18px;height:18px"></i>แดชบอร์ด
+       </div>
+       <div onclick="navigateTo('students')" class="sidebar-item flex items-center gap-3 px-4 py-3 cursor-pointer text-sm" data-page="students"><i data-lucide="graduation-cap" style="width:18px;height:18px"></i>ผู้ป่วยนักศึกษา
+       </div>
+       <div onclick="navigateTo('staff')" class="sidebar-item flex items-center gap-3 px-4 py-3 cursor-pointer text-sm" data-page="staff"><i data-lucide="briefcase" style="width:18px;height:18px"></i>บุคลากร
+       </div>
+       <div onclick="navigateTo('outsiders')" class="sidebar-item flex items-center gap-3 px-4 py-3 cursor-pointer text-sm" data-page="outsiders"><i data-lucide="users" style="width:18px;height:18px"></i>ผู้ป่วยนอก
+       </div>
+       <div onclick="navigateTo('medicine')" class="sidebar-item flex items-center gap-3 px-4 py-3 cursor-pointer text-sm" data-page="medicine"><i data-lucide="pill" style="width:18px;height:18px"></i>คลังสต็อกยา
+       </div>
+       <div onclick="navigateTo('dispensing')" class="sidebar-item flex items-center gap-3 px-4 py-3 cursor-pointer text-sm" data-page="dispensing"><i data-lucide="clipboard-list" style="width:18px;height:18px"></i>จ่ายยา
+       </div>
+       <div onclick="navigateTo('referral')" class="sidebar-item flex items-center gap-3 px-4 py-3 cursor-pointer text-sm" data-page="referral"><i data-lucide="ambulance" style="width:18px;height:18px"></i>นำส่งโรงพยาบาล
+       </div>
+       <div onclick="navigateTo('followup')" class="sidebar-item flex items-center gap-3 px-4 py-3 cursor-pointer text-sm" data-page="followup"><i data-lucide="calendar-check" style="width:18px;height:18px"></i>ติดตามการรักษา
+       </div>
+       <div onclick="navigateTo('reports')" class="sidebar-item flex items-center gap-3 px-4 py-3 cursor-pointer text-sm" data-page="reports"><i data-lucide="bar-chart-3" style="width:18px;height:18px"></i>รายงาน
+       </div>
+       <div onclick="navigateTo('settings')" class="sidebar-item flex items-center gap-3 px-4 py-3 cursor-pointer text-sm" data-page="settings"><i data-lucide="settings" style="width:18px;height:18px"></i>ตั้งค่าระบบ
+       </div>
+      </nav>
+      <div class="p-4 border-t border-white/10">
+       <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+         <div class="w-8 h-8 bg-amber-400 rounded-full flex items-center justify-center text-sm font-bold text-gray-800">
+          D
+         </div>
+         <div class="text-xs">
+          <p class="font-medium">Admin</p>
+          <p class="text-cyan-200">ผู้ดูแลระบบ</p>
+         </div>
+        </div><button onclick="handleLogout()" class="text-cyan-200 hover:text-white" title="ออกจากระบบ"><i data-lucide="log-out" style="width:18px;height:18px"></i></button>
+       </div>
+      </div>
+     </aside><!-- MAIN CONTENT -->
+     <main class="flex-1 overflow-auto bg-gray-50"><!-- TOP BAR -->
+      <header class="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between no-print sticky top-0 z-10">
+       <div>
+        <h1 id="pageTitle" class="text-lg font-bold text-gray-800">แดชบอร์ด</h1>
+        <p id="pageSubtitle" class="text-xs text-gray-400">ภาพรวมระบบ</p>
+       </div>
+       <div class="flex items-center gap-3">
+        <div id="currentDateTime" class="text-xs text-gray-500 text-right leading-tight max-w-[200px]"></div>
+        <div id="alertBadge" class="relative cursor-pointer" onclick="navigateTo('medicine')"><i data-lucide="bell" style="width:20px;height:20px" class="text-gray-400"></i> <span id="alertCount" class="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center hidden">0</span>
+        </div>
+       </div>
+      </header>
+      <div id="pageContent" class="p-6 fade-in"><!-- Dynamic content loads here -->
+      </div>
+     </main>
+    </div>
+   </div>
+  </div><!-- TOAST -->
+  <div id="toastContainer"></div>
+  <script>
+// ===== GLOBAL STATE =====
+let allData = [];
+let currentPage = 'dashboard';
+let isLoggedIn = false;
+
+const FACULTIES = ['คณะวิศวกรรมศาสตร์','คณะบริหารธุรกิจ','คณะศิลปศาสตร์','คณะครุศาสตร์อุตสาหกรรม','คณะเทคโนโลยีคหกรรมศาสตร์','คณะเทคโนโลยีสื่อสารมวลชน','คณะสถาปัตยกรรมศาสตร์และการออกแบบ','คณะอุตสาหกรรมสิ่งทอและออกแบบแฟชั่น','คณะวิทยาศาสตร์และเทคโนโลยี'];
+const DEPARTMENTS_MAP = {
+'คณะวิศวกรรมศาสตร์':['วิศวกรรมเครื่องกล','วิศวกรรมไฟฟ้า','วิศวกรรมอุตสาหการ','วิศวกรรมคอมพิวเตอร์','อิเล็กทรอนิกส์','วิศวกรรมเมคคาทรอนิกส์','อิเล็กทรอนิกส์และโทรคมนาคม','วิศวกรรมโยธา','วิศวกรรมเครื่องมือและแม่พิมพ์','ช่างยนต์','ช่างไฟฟ้ากำลัง','ช่างกลโรงงาน','ช่างอิเล็กทรอนิกส์','ช่างเทคนิคคอมพิวเตอร์','ช่างเขียนแบบเครื่องกล'],
+'คณะบริหารธุรกิจ':['การตลาด','การจัดการ','การเงิน','ระบบสารสนเทศ','การบัญชี','การเป็นผู้ประกอบการ'],
+'คณะศิลปศาสตร์':['ภาษาอังกฤษเพื่อการสื่อสารสากล','การท่องเที่ยว','การโรงแรม','การโรงแรมและธุรกิจบริการ','ภาษาไทยประยุกต์เพื่ออาชีพและนวัตกรรมการสื่อสาร'],
+'คณะครุศาสตร์อุตสาหกรรม':['เทคโนโลยีคอมพิวเตอร์','เทคโนโลยีการผลิต','เทคโนโลยีไฟฟ้า'],
+'คณะเทคโนโลยีคหกรรมศาสตร์':['อาหารและโภชนาการ','ออกแบบแฟชั่นและสิ่งทอ','คหกรรมศาสตร์','การผลิตเครื่องประดับ','การจัดการอุตสาหกรรมเพื่อความยั่งยืน','ออกแบบแฟชั่นและการจัดการสินค้า','อุตสาหกรรมการบริหารการอาหาร','เทคโนโลยีอาหาร','คหกรรมศาสตร์ประยุกต์','คหกรรมศาสตร์ (ระดับบัณฑิตศึกษา)'],
+'คณะเทคโนโลยีสื่อสารมวลชน':['เทคโนโลยีมัลติมีเดีย','เทคโนโลยีการถ่ายภาพ','การสื่อสารดิจิทัล'],
+'คณะสถาปัตยกรรมศาสตร์และการออกแบบ':['สถาปัตยกรรม','การออกแบบผลิตภัณฑ์','การออกแบบบรรจุภัณฑ์'],
+'คณะอุตสาหกรรมสิ่งทอและออกแบบแฟชั่น':['เทคโนโลยีสิ่งทอ','ออกแบบแฟชั่น'],
+'คณะวิทยาศาสตร์และเทคโนโลยี':['วิทยาการคอมพิวเตอร์ (Computer Science)','วิทยาศาสตร์สิ่งแวดล้อม','วัสดุศาสตร์อุตสาหกรรม (Industrial Materials Science)','วิทยาการข้อมูลและเทคโนโลยีการสนเทศ (Data Science and Information Technology)','เทคโนโลยีสุขภาพ เครื่องสำอางและการชะลอวัย (Health, Cosmetics and Anti-Aging Technology)','สถิติสารสนเทศ (Information Statistic)','การจัดการสภาพภูมิอากาศและสิ่งแวดล้อม (Climate and Environmental Management)']
+};
+const DIVISIONS = ['สำนักงานคณบดี','วิชาการ','กิจการนักศึกษา','วางแผน','บริหาร','ยานพาหนะ'];
+const OUTSIDER_TYPES = ['พนักงานรักษาความปลอดภัย (รปภ)','แม่บ้าน','ร้านค้า','ผู้ปกครองนักเรียน','อื่นๆ'];
+const BLOOD_GROUPS = ['A','B','AB','O','ไม่ทราบ'];
+const RELIGIONS = ['พุทธ','อิสลาม','คริสต์','ฮินดู','ซิกข์','อื่นๆ'];
+const MED_CATEGORIES = ['ยาแก้ปวด/ลดไข้','ยาแก้อักเสบ','ยาแก้แพ้','ยาลดกรด/โรคกระเพาะ','ยาแก้ไอ','ยาปฏิชีวนะ','ยาทาภายนอก','วิตามิน/เกลือแร่','ยาหยอดตา/หู','เวชภัณฑ์/อุปกรณ์'];
+const SYMPTOM_GROUPS = ['ปวดศีรษะ/ไมเกรน','ไข้/หวัด','ปวดท้อง/ท้องเสีย','เป็นลม/วิงเวียน','แพ้อากาศ/ผื่นคัน','ปวดกล้ามเนื้อ/กระดูก','บาดแผล/อุบัติเหตุ','ตาอักเสบ/ตาแดง','ปวดประจำเดือน','อื่นๆ'];
+const TREATMENT_RIGHTS = ['สิทธิเงินสดบัตรประชาชน','สิทธิสถาบันอุดมศึกษา','สิทธิบัตรประกันสังคม','สิทธิสถาบันราชการ','สิทธิแพทยศาสตร์ส่วนบุคคล','สิทธิกรมธรรมชาติ','สิทธิ รพ.ส่วนท้องถิ่น','อื่นๆ'];
+
+// ===== HELPERS =====
+function showToast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = `toast ${type==='error'?'bg-red-500':'bg-emerald-500'}`;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(), 3000);
+}
+
+function formatDate(d) {
+  if(!d) return '-';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('th-TH',{year:'numeric',month:'long',day:'numeric'});
+}
+function formatDateTime(d) {
+  if(!d) return '-';
+  const dt = new Date(d);
+  return dt.toLocaleDateString('th-TH',{year:'numeric',month:'short',day:'numeric'})+' '+dt.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
+}
+function fmtDate(d) { return formatDate(d); }
+function fmtDateTime(d) { return formatDateTime(d); }
+
+// Quick time picker helper
+function setCurrentDateTime(inputId) {
+  const input = document.getElementById(inputId);
+  if(!input) return;
+  const now = new Date();
+  input.value = now.toISOString().slice(0,16);
+  input.dispatchEvent(new Event('change'));
+  // Update display
+  const displayId = inputId.replace('_date','_date_display').replace(/_date$/,'_date_display');
+  const display = document.getElementById(displayId);
+  if(display) display.value = formatTimeWithTimezone(now);
+}
+
+function setTodayDate(inputId) {
+  const input = document.getElementById(inputId);
+  if(!input) return;
+  const today = new Date().toISOString().slice(0,10);
+  input.value = today;
+  input.dispatchEvent(new Event('change'));
+}
+
+// ===== TIMEZONE & CLOCK =====
+let systemTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+function getTimezoneOffset() {
+  return new Date().getTimezoneOffset();
+}
+
+function getSystemTimezone() {
+  return systemTimezone;
+}
+
+function formatTimeWithTimezone(date) {
+  if(!date) return '-';
+  const d = new Date(date);
+  return d.toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'}) + ' ' + 
+         d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) + 
+         ' ('+getSystemTimezone()+')';
+}
+
+function updateClock() {
+  const el = document.getElementById('currentDateTime');
+  if(el) {
+    const now = new Date();
+    el.textContent = now.toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+' '+now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+' ('+getSystemTimezone()+')';
+  }
+}
+
+// Update clock every second for real-time display
+const clockInterval = setInterval(updateClock, 1000);
+
+// Auto-sync empty datetime inputs to current time every minute
+const syncInterval = setInterval(() => {
+  const dateInputs = document.querySelectorAll('input[type="datetime-local"]');
+  dateInputs.forEach(input => {
+    // Only sync if empty or disabled
+    if(!input.value && !input.disabled) {
+      input.value = new Date().toISOString().slice(0,16);
+    }
+  });
+}, 60000);
+
+// Force timezone check every 5 minutes (in case system changes timezone)
+const tzCheckInterval = setInterval(() => {
+  const newTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if(newTz !== systemTimezone) {
+    systemTimezone = newTz;
+    showToast('🌍 โซนเวลาได้รับการอัปเดต: '+systemTimezone);
+    updateClock();
+  }
+}, 300000);
+
+// ===== BACKUP SYSTEM =====
+let backupData = [];
+let lastBackupTime = null;
+
+function createBackup() {
+  backupData = JSON.parse(JSON.stringify(allData));
+  lastBackupTime = new Date();
+  console.log('✅ สำรองข้อมูลสำเร็จ:', allData.length, 'รายการ @', formatDateTime(new Date().toISOString()));
+}
+
+function restoreBackup() {
+  if(!backupData || backupData.length === 0) {
+    showToast('ยังไม่มีข้อมูลสำรอง','error');
+    return;
+  }
+  
+  // Show confirmation with details
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'restoreModal';
+  modal.innerHTML = `
+  <div class="bg-white rounded-2xl p-6 max-w-md mx-4 fade-in text-center">
+    <p class="text-4xl mb-3">🔄</p>
+    <h3 class="font-bold text-lg mb-2">คืนค่าข้อมูล</h3>
+    <p class="text-sm text-gray-600 mb-3">
+      บันทึกสำรอง: <strong>${backupData.length} รายการ</strong><br>
+      สร้างเมื่อ: <strong>${formatDateTime(lastBackupTime.toISOString())}</strong>
+    </p>
+    <p class="text-xs text-orange-600 mb-4">⚠️ หากคืนค่า ข้อมูลปัจจุบันจะถูกแทนที่</p>
+    <div class="flex gap-3">
+      <button id="confirmRestoreBtn" onclick="executeRestore()" class="btn-primary flex-1">⚠️ ยืนยันคืนค่า</button>
+      <button onclick="document.getElementById('restoreModal').remove()" class="btn-secondary flex-1">ยกเลิก</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+async function executeRestore() {
+  const btn = document.getElementById('confirmRestoreBtn');
+  btn.disabled = true;
+  btn.textContent = 'กำลังคืนค่า...';
+  
+  try {
+    // Restore each item
+    for(const item of backupData) {
+      const existing = allData.find(d => d.__backendId === item.__backendId);
+      if(existing) {
+        const result = await window.dataSdk.update(item);
+        if(!result.isOk) throw new Error('Update failed');
+      } else {
+        const newItem = {...item};
+        delete newItem.__backendId;
+        const result = await window.dataSdk.create(newItem);
+        if(!result.isOk) throw new Error('Create failed');
+      }
+    }
+    showToast('✅ คืนค่าข้อมูลสำเร็จ!');
+    document.getElementById('restoreModal')?.remove();
+  } catch(error) {
+    showToast('❌ เกิดข้อผิดพลาดในการคืนค่า','error');
+    btn.disabled = false;
+    btn.textContent = '⚠️ ยืนยันคืนค่า';
+  }
+}
+
+// Auto backup every 5 minutes
+const autoBackupInterval = setInterval(() => {
+  if(isLoggedIn && allData.length > 0) {
+    createBackup();
+  }
+}, 5*60*1000);
+
+// Performance: Cache data by type to avoid repeated filtering
+let dataCache = {};
+function invalidateCache() { dataCache = {}; }
+function getPatients(type) { 
+  const key='patients_'+type;
+  if(!dataCache[key]) dataCache[key] = allData.filter(d=>d.record_type==='patient'&&d.patient_type===type);
+  return dataCache[key];
+}
+function getMedicines() { 
+  if(!dataCache.medicines) dataCache.medicines = allData.filter(d=>d.record_type==='medicine');
+  return dataCache.medicines;
+}
+function getDispensings() { 
+  if(!dataCache.dispensing) dataCache.dispensing = allData.filter(d=>d.record_type==='dispensing');
+  return dataCache.dispensing;
+}
+function getAllPatients() { 
+  if(!dataCache.allPatients) dataCache.allPatients = allData.filter(d=>d.record_type==='patient');
+  return dataCache.allPatients;
+}
+function getSettings() { 
+  if(!dataCache.settings) dataCache.settings = allData.filter(d=>d.record_type==='setting');
+  return dataCache.settings;
+}
+function getReferrals() { 
+  if(!dataCache.referrals) dataCache.referrals = allData.filter(d=>d.record_type==='referral');
+  return dataCache.referrals;
+}
+function getFollowups() { 
+  if(!dataCache.followups) dataCache.followups = allData.filter(d=>d.record_type==='followup');
+  return dataCache.followups;
+}
+
+function generateRX() {
+  const n = getDispensings().length + 1;
+  return 'RX-'+String(n).padStart(5,'0');
+}
+
+// ===== AUTH =====
+function handleLogin() {
+  const e = document.getElementById('loginEmail').value;
+  const p = document.getElementById('loginPass').value;
+  if(e==='daostar.sn@gmail.com' && p==='Vi8azere') {
+    isLoggedIn = true;
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('mainApp').style.display='flex';
+    updateClock();
+    navigateTo('dashboard');
+    lucide.createIcons();
+  } else {
+    document.getElementById('loginError').classList.remove('hidden');
+  }
+}
+
+function handleLogout() {
+  isLoggedIn = false;
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('loginEmail').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginError').classList.add('hidden');
+}
+
+// ===== NAVIGATION =====
+function navigateTo(page) {
+  currentPage = page;
+  document.querySelectorAll('.sidebar-item').forEach(s=>{
+    s.classList.toggle('active', s.dataset.page===page);
+  });
+  const titles = {
+    dashboard:['แดชบอร์ด','ภาพรวมระบบ'],
+    students:['ผู้ป่วยนักศึกษา','จัดการข้อมูลนักศึกษาที่เข้ารับบริการ'],
+    staff:['บุคลากร','จัดการข้อมูลบุคลากรที่เข้ารับบริการ'],
+    outsiders:['ผู้ป่วยนอก','จัดการข้อมูลผู้ป่วยภายนอก'],
+    medicine:['ระบบยา','จัดการข้อมูลยาและคลังยา'],
+    dispensing:['ระบบจ่ายยา','บันทึกการจ่ายยา'],
+    referral:['นำส่งโรงพยาบาล','จัดการข้อมูลการนำส่ง'],
+    followup:['ติดตามการรักษา','จัดการการติดตามผู้ป่วย'],
+    reports:['รายงาน','สรุปสถิติและรายงาน'],
+    settings:['ตั้งค่าระบบ','จัดการข้อมูลสถานที่และเจ้าหน้าที่']
+  };
+  document.getElementById('pageTitle').textContent = titles[page]?.[0]||page;
+  document.getElementById('pageSubtitle').textContent = titles[page]?.[1]||'';
+  renderPage();
+}
+
+function renderPage() {
+  const c = document.getElementById('pageContent');
+  switch(currentPage) {
+    case 'dashboard': c.innerHTML = renderDashboard(); break;
+    case 'students': c.innerHTML = renderPatientList('student'); break;
+    case 'staff': c.innerHTML = renderPatientList('staff'); break;
+    case 'outsiders': c.innerHTML = renderPatientList('outsider'); break;
+    case 'medicine': c.innerHTML = renderMedicine(); break;
+    case 'dispensing': c.innerHTML = renderDispensing(); break;
+    case 'referral': c.innerHTML = renderReferral(); break;
+    case 'followup': c.innerHTML = renderFollowup(); break;
+    case 'reports': c.innerHTML = renderReports(); break;
+    case 'settings': c.innerHTML = renderSettings(); break;
+  }
+  lucide.createIcons();
+  updateAlerts();
+}
+
+// ===== ALERTS =====
+function updateAlerts() {
+  const meds = getMedicines();
+  const followups = getFollowups();
+  let count = 0;
+  
+  // Check medicines
+  meds.forEach(m=>{
+    if((m.med_stock||0)<=(m.med_low_threshold||10)) count++;
+    if(m.med_expiry) {
+      const exp = new Date(m.med_expiry);
+      const diff = (exp - new Date())/(1000*60*60*24);
+      if(diff<=90) count++;
+    }
+  });
+  
+  // Check follow-ups due in next 3 days
+  const now = new Date();
+  followups.forEach(f=>{
+    if(f.followup_status !== 'ดำเนินการแล้ว') {
+      const apptDate = new Date(f.followup_appointment_date);
+      const daysUntil = (apptDate - now)/(1000*60*60*24);
+      if(daysUntil >= 0 && daysUntil <= 3) count++;
+    }
+  });
+  
+  const badge = document.getElementById('alertCount');
+  if(count>0){badge.classList.remove('hidden');badge.textContent=count;}
+  else badge.classList.add('hidden');
+}
+
+// ===== DASHBOARD =====
+function renderDashboard() {
+  const patients = getAllPatients();
+  const today = new Date().toDateString();
+  const thisMonth = new Date().getMonth();
+  const thisYear = new Date().getFullYear();
+  const todayP = patients.filter(p=>p.visit_date&&new Date(p.visit_date).toDateString()===today);
+  const monthP = patients.filter(p=>{if(!p.visit_date)return false;const d=new Date(p.visit_date);return d.getMonth()===thisMonth&&d.getFullYear()===thisYear;});
+  const students = patients.filter(p=>p.patient_type==='student');
+  const staffP = patients.filter(p=>p.patient_type==='staff');
+  const outsiders = patients.filter(p=>p.patient_type==='outsider');
+  const meds = getMedicines();
+  const lowStock = meds.filter(m=>(m.med_stock||0)<=(m.med_low_threshold||10));
+  const expiring = meds.filter(m=>{if(!m.med_expiry)return false;return(new Date(m.med_expiry)-new Date())/(1000*60*60*24)<=90;});
+
+  // Top 5 faculties
+  const facCount = {};
+  patients.forEach(p=>{if(p.faculty){facCount[p.faculty]=(facCount[p.faculty]||0)+1;}});
+  const topFac = Object.entries(facCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  // Top 5 departments
+  const depCount = {};
+  patients.forEach(p=>{if(p.department){depCount[p.department]=(depCount[p.department]||0)+1;}});
+  const topDep = Object.entries(depCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  // Top 5 symptoms
+  const symCount = {};
+  patients.forEach(p=>{if(p.symptom_group){symCount[p.symptom_group]=(symCount[p.symptom_group]||0)+1;}});
+  const topSym = Object.entries(symCount).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  // 6 month chart data
+  const monthLabels = [];
+  const monthData = [];
+  for(let i=5;i>=0;i--){
+    const d=new Date();d.setMonth(d.getMonth()-i);
+    monthLabels.push(d.toLocaleDateString('th-TH',{month:'short',year:'2-digit'}));
+    const mc = patients.filter(p=>{if(!p.visit_date)return false;const v=new Date(p.visit_date);return v.getMonth()===d.getMonth()&&v.getFullYear()===d.getFullYear();}).length;
+    monthData.push(mc);
+  }
+  const maxVal = Math.max(...monthData,1);
+
+  return `
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="stat-card" style="background:linear-gradient(135deg,#0e7490,#06b6d4)">
+      <p class="text-xs opacity-80">ผู้ใช้บริการวันนี้</p>
+      <p class="text-3xl font-bold mt-1">${todayP.length}</p>
+      <p class="text-xs opacity-70 mt-1">เดือนนี้ ${monthP.length} ราย</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa)">
+      <p class="text-xs opacity-80">นักศึกษา</p>
+      <p class="text-3xl font-bold mt-1">${students.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)">
+      <p class="text-xs opacity-80">บุคลากร</p>
+      <p class="text-3xl font-bold mt-1">${staffP.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#10b981,#34d399)">
+      <p class="text-xs opacity-80">ผู้ป่วยนอก</p>
+      <p class="text-3xl font-bold mt-1">${outsiders.length}</p>
+    </div>
+  </div>
+
+  ${(lowStock.length||expiring.length)?`
+  <div class="card p-4 mb-6 border-l-4 border-red-400">
+    <h3 class="font-bold text-red-600 mb-2">⚠️ แจ้งเตือน</h3>
+    ${lowStock.length?`<p class="text-sm text-red-600">💊 ยาใกล้หมด: ${lowStock.map(m=>m.med_name).join(', ')}</p>`:''}
+    ${expiring.length?`<p class="text-sm text-orange-600 mt-1">📅 ยาใกล้หมดอายุ: ${expiring.map(m=>m.med_name).join(', ')}</p>`:''}
+  </div>`:''}
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <!-- 6 Month Chart -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">📊 สถิติผู้เข้าใช้บริการ 6 เดือนย้อนหลัง</h3>
+      <div class="flex items-end gap-3 h-40">
+        ${monthLabels.map((l,i)=>`
+        <div class="flex-1 flex flex-col items-center">
+          <span class="text-xs font-bold text-primary mb-1">${monthData[i]}</span>
+          <div class="w-full rounded-t-md" style="height:${Math.max((monthData[i]/maxVal)*120,4)}px;background:linear-gradient(180deg,#0e7490,#06b6d4)"></div>
+          <span class="text-[10px] text-gray-500 mt-1">${l}</span>
+        </div>`).join('')}
+      </div>
+    </div>
+
+    <!-- Top Symptoms -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">🏆 อาการยอดฮิต Top 5</h3>
+      ${topSym.length?topSym.map(([name,count],i)=>`
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white" style="background:${['#0e7490','#8b5cf6','#f59e0b','#10b981','#ef4444'][i]}">${i+1}</span>
+        <div class="flex-1">
+          <div class="flex justify-between text-sm"><span>${name}</span><span class="font-bold">${count} ครั้ง</span></div>
+          <div class="w-full bg-gray-100 rounded-full h-2 mt-1"><div class="h-2 rounded-full" style="width:${(count/topSym[0][1])*100}%;background:${['#0e7490','#8b5cf6','#f59e0b','#10b981','#ef4444'][i]}"></div></div>
+        </div>
+      </div>`).join(''):'<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>'}
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Top Faculties -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">🎓 คณะที่ใช้บริการมากที่สุด Top 5</h3>
+      ${topFac.length?topFac.map(([name,count],i)=>`
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white" style="background:${['#0e7490','#8b5cf6','#f59e0b','#10b981','#ef4444'][i]}">${i+1}</span>
+        <div class="flex-1">
+          <div class="flex justify-between text-sm"><span class="truncate">${name}</span><span class="font-bold ml-2">${count}</span></div>
+        </div>
+      </div>`).join(''):'<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>'}
+    </div>
+    <!-- Top Departments -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">📚 สาขาวิชาที่ใช้บริการมากที่สุด Top 5</h3>
+      ${topDep.length?topDep.map(([name,count],i)=>`
+      <div class="flex items-center gap-3 mb-3">
+        <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white" style="background:${['#0e7490','#8b5cf6','#f59e0b','#10b981','#ef4444'][i]}">${i+1}</span>
+        <div class="flex-1">
+          <div class="flex justify-between text-sm"><span class="truncate">${name}</span><span class="font-bold ml-2">${count}</span></div>
+        </div>
+      </div>`).join(''):'<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>'}
+    </div>
+  </div>`;
+}
+
+// ===== PATIENT LIST (student/staff/outsider) =====
+function renderPatientList(type) {
+  const patients = getPatients(type);
+  const typeLabel = {student:'นักศึกษา',staff:'บุคลากร',outsider:'ผู้ป่วยนอก'}[type];
+  return `
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <input type="text" id="searchPatient" class="input-field max-w-xs" placeholder="🔍 ค้นหาชื่อ/เลขบัตร/เบอร์โทร" oninput="filterPatients('${type}')">
+    <button class="btn-primary flex items-center gap-1" onclick="openPatientForm('${type}')">
+      <i data-lucide="plus" style="width:16px;height:16px"></i> เพิ่ม${typeLabel}
+    </button>
+  </div>
+  <div class="card overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead><tr class="bg-gray-50 text-left text-xs text-gray-500 uppercase">
+        <th class="p-3">วันที่</th><th class="p-3">ชื่อ-สกุล</th><th class="p-3">เพศ</th>
+        ${type==='student'?'<th class="p-3">รหัสนักศึกษา</th><th class="p-3">คณะ</th><th class="p-3">สาขา</th>':''}
+        ${type==='staff'?'<th class="p-3">คณะ/สังกัด</th><th class="p-3">ส่วนงาน</th><th class="p-3">ตำแหน่ง</th>':''}
+        ${type==='outsider'?'<th class="p-3">ประเภท</th>':''}
+        <th class="p-3">อาการ</th><th class="p-3 text-center">จัดการ</th>
+      </tr></thead>
+      <tbody id="patientTableBody">
+        ${patients.length?patients.map(p=>`
+        <tr class="table-row border-t border-gray-100">
+          <td class="p-3 text-xs">${formatDateTime(p.visit_date)}</td>
+          <td class="p-3 font-medium">${p.full_name||'-'}</td>
+          <td class="p-3">${p.gender||'-'}</td>
+          ${type==='student'?`<td class="p-3">${p.student_id||'-'}</td><td class="p-3 text-xs">${p.faculty||'-'}</td><td class="p-3 text-xs">${p.department||'-'}</td>`:''}
+          ${type==='staff'?`<td class="p-3 text-xs">${p.faculty||'-'}</td><td class="p-3 text-xs">${p.division||'-'}</td><td class="p-3 text-xs">${p.position||'-'}</td>`:''}
+          ${type==='outsider'?`<td class="p-3 text-xs">${p.outsider_type||'-'}</td>`:''}
+          <td class="p-3"><span class="badge bg-cyan-100 text-cyan-700">${p.symptom_group||'-'}</span></td>
+          <td class="p-3 text-center">
+            <div class="flex items-center justify-center gap-1">
+              <button onclick="viewPatient('${p.__backendId}')" class="p-1 hover:bg-blue-50 rounded" title="ดู">👁️</button>
+              <button onclick="openPatientForm('${type}','${p.__backendId}')" class="p-1 hover:bg-yellow-50 rounded" title="แก้ไข">📝</button>
+              <button onclick="confirmDeletePatient('${p.__backendId}')" class="p-1 hover:bg-red-50 rounded" title="ลบ">🗑️</button>
+              <button onclick="downloadPatientPDF('${p.__backendId}')" class="p-1 hover:bg-green-50 rounded" title="ดาวน์โหลด">📥</button>
+            </div>
+          </td>
+        </tr>`).join(''):`<tr><td colspan="10" class="p-8 text-center text-gray-400">ยังไม่มีข้อมูล${typeLabel} กดปุ่ม "เพิ่ม${typeLabel}" เพื่อเริ่มต้น</td></tr>`}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function filterPatients(type) {
+  const q = document.getElementById('searchPatient')?.value?.toLowerCase()||'';
+  const patients = getPatients(type).filter(p=>
+    (p.full_name||'').toLowerCase().includes(q)||
+    (p.id_card||'').includes(q)||
+    (p.phone||'').includes(q)||
+    (p.student_id||'').includes(q)
+  );
+  const typeLabel = {student:'นักศึกษา',staff:'บุคลากร',outsider:'ผู้ป่วยนอก'}[type];
+  const tbody = document.getElementById('patientTableBody');
+  if(!tbody) return;
+  if(!patients.length){tbody.innerHTML=`<tr><td colspan="10" class="p-8 text-center text-gray-400">ไม่พบข้อมูล</td></tr>`;return;}
+  tbody.innerHTML = patients.map(p=>`
+  <tr class="table-row border-t border-gray-100">
+    <td class="p-3 text-xs">${formatDateTime(p.visit_date)}</td>
+    <td class="p-3 font-medium">${p.full_name||'-'}</td>
+    <td class="p-3">${p.gender||'-'}</td>
+    ${type==='student'?`<td class="p-3">${p.student_id||'-'}</td><td class="p-3 text-xs">${p.faculty||'-'}</td><td class="p-3 text-xs">${p.department||'-'}</td>`:''}
+    ${type==='staff'?`<td class="p-3 text-xs">${p.faculty||'-'}</td><td class="p-3 text-xs">${p.division||'-'}</td><td class="p-3 text-xs">${p.position||'-'}</td>`:''}
+    ${type==='outsider'?`<td class="p-3 text-xs">${p.outsider_type||'-'}</td>`:''}
+    <td class="p-3"><span class="badge bg-cyan-100 text-cyan-700">${p.symptom_group||'-'}</span></td>
+    <td class="p-3 text-center">
+      <div class="flex items-center justify-center gap-1">
+        <button onclick="viewPatient('${p.__backendId}')" class="p-1 hover:bg-blue-50 rounded" title="ดู">👁️</button>
+        <button onclick="openPatientForm('${type}','${p.__backendId}')" class="p-1 hover:bg-yellow-50 rounded" title="แก้ไข">📝</button>
+        <button onclick="confirmDeletePatient('${p.__backendId}')" class="p-1 hover:bg-red-50 rounded" title="ลบ">🗑️</button>
+        <button onclick="downloadPatientPDF('${p.__backendId}')" class="p-1 hover:bg-green-50 rounded" title="ดาวน์โหลด">📥</button>
+      </div>
+    </td>
+  </tr>`).join('');
+}
+
+// ===== PATIENT FORM MODAL =====
+function openPatientForm(type, editId=null) {
+  const p = editId ? allData.find(d=>d.__backendId===editId) : null;
+  const isEdit = !!p;
+  const typeLabel = {student:'นักศึกษา',staff:'บุคลากร',outsider:'ผู้ป่วยนอก'}[type];
+  
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'patientModal';
+  modal.innerHTML = `
+  <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[90%] overflow-auto mx-4 fade-in">
+    <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
+      <h2 class="text-lg font-bold text-gray-800">${isEdit?'แก้ไข':'เพิ่ม'}ข้อมูล${typeLabel}</h2>
+      <button onclick="document.getElementById('patientModal').remove()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+    </div>
+    <form id="patientForm" onsubmit="return false" class="p-6 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label for="pf_name" class="block text-sm font-medium text-gray-600 mb-1">ชื่อ-สกุล *</label>
+          <input id="pf_name" class="input-field" required value="${p?.full_name||''}">
+        </div>
+        <div class="flex gap-2">
+          <input type="hidden" id="pf_visit_date" value="${p?.visit_date||new Date().toISOString()}">
+          <div class="flex-1">
+            <label class="block text-sm font-medium text-gray-600 mb-1">📅 วันที่เข้ารับบริการ</label>
+            <div class="flex gap-1">
+              <input id="pf_date_display" class="input-field flex-1" readonly value="${p?.visit_date?formatTimeWithTimezone(p.visit_date):formatTimeWithTimezone(new Date().toISOString())}">
+              <button type="button" onclick="setCurrentDateTime('pf_visit_date');" class="btn-secondary py-2 px-3 text-sm">⏰ ตอนนี้</button>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label for="pf_gender" class="block text-sm font-medium text-gray-600 mb-1">เพศ</label>
+          <select id="pf_gender" class="input-field">
+            <option value="">เลือก</option>
+            <option ${p?.gender==='ชาย'?'selected':''}>ชาย</option>
+            <option ${p?.gender==='หญิง'?'selected':''}>หญิง</option>
+            <option ${p?.gender==='อื่นๆ'?'selected':''}>อื่นๆ</option>
+          </select>
+        </div>
+        <div>
+          <label for="pf_religion" class="block text-sm font-medium text-gray-600 mb-1">ศาสนา</label>
+          <select id="pf_religion" class="input-field">
+            <option value="">เลือก</option>
+            ${RELIGIONS.map(r=>`<option ${p?.religion===r?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label for="pf_phone" class="block text-sm font-medium text-gray-600 mb-1">เบอร์โทร</label>
+          <input id="pf_phone" class="input-field" value="${p?.phone||''}">
+        </div>
+        <div>
+          <label for="pf_blood" class="block text-sm font-medium text-gray-600 mb-1">กรุ๊ปเลือด</label>
+          <select id="pf_blood" class="input-field">
+            <option value="">เลือก</option>
+            ${BLOOD_GROUPS.map(b=>`<option ${p?.blood_group===b?'selected':''}>${b}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label for="pf_weight" class="block text-sm font-medium text-gray-600 mb-1">น้ำหนัก (kg)</label>
+          <input id="pf_weight" type="number" step="0.1" class="input-field" value="${p?.weight||''}">
+        </div>
+        <div>
+          <label for="pf_height" class="block text-sm font-medium text-gray-600 mb-1">ส่วนสูง (cm)</label>
+          <input id="pf_height" type="number" step="0.1" class="input-field" value="${p?.height||''}">
+        </div>
+
+        ${type==='student'?`
+        <div>
+          <label for="pf_studentid" class="block text-sm font-medium text-gray-600 mb-1">รหัสนักศึกษา</label>
+          <input id="pf_studentid" class="input-field" value="${p?.student_id||''}">
+        </div>
+        <div>
+          <label for="pf_year" class="block text-sm font-medium text-gray-600 mb-1">ชั้นปี</label>
+          <select id="pf_year" class="input-field">
+            <option value="">เลือก</option>
+            ${[1,2,3,4,5].map(y=>`<option ${p?.year==y?'selected':''}>${y}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label for="pf_faculty" class="block text-sm font-medium text-gray-600 mb-1">คณะ</label>
+          <select id="pf_faculty" class="input-field" onchange="updateDepartments()">
+            <option value="">เลือก</option>
+            ${FACULTIES.map(f=>`<option ${p?.faculty===f?'selected':''}>${f}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label for="pf_dept" class="block text-sm font-medium text-gray-600 mb-1">สาขาวิชา</label>
+          <select id="pf_dept" class="input-field">
+            <option value="">เลือก</option>
+            ${p?.faculty&&DEPARTMENTS_MAP[p.faculty]?DEPARTMENTS_MAP[p.faculty].map(d=>`<option ${p?.department===d?'selected':''}>${d}</option>`).join(''):''}
+          </select>
+        </div>`:''}
+
+        ${type==='staff'?`
+        <div>
+          <label for="pf_faculty" class="block text-sm font-medium text-gray-600 mb-1">คณะ/สังกัด</label>
+          <select id="pf_faculty" class="input-field">
+            <option value="">เลือก</option>
+            ${FACULTIES.map(f=>`<option ${p?.faculty===f?'selected':''}>${f}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label for="pf_division" class="block text-sm font-medium text-gray-600 mb-1">ส่วนงาน</label>
+          <select id="pf_division" class="input-field">
+            <option value="">เลือก</option>
+            ${DIVISIONS.map(d=>`<option ${p?.division===d?'selected':''}>${d}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label for="pf_position" class="block text-sm font-medium text-gray-600 mb-1">ตำแหน่ง</label>
+          <input id="pf_position" class="input-field" value="${p?.position||''}">
+        </div>`:''}
+
+        ${type==='outsider'?`
+        <div>
+          <label for="pf_outsider_type" class="block text-sm font-medium text-gray-600 mb-1">ประเภทผู้เข้ารับบริการ</label>
+          <select id="pf_outsider_type" class="input-field">
+            <option value="">เลือก</option>
+            ${OUTSIDER_TYPES.map(o=>`<option ${p?.outsider_type===o?'selected':''}>${o}</option>`).join('')}
+          </select>
+        </div>`:''}
+
+        <div>
+          <label for="pf_rights" class="block text-sm font-medium text-gray-600 mb-1">สิทธิ์การรักษา</label>
+          <select id="pf_rights" class="input-field">
+            <option value="">เลือก</option>
+            ${TREATMENT_RIGHTS.map(r=>`<option ${p?.treatment_rights===r?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label for="pf_underlying" class="block text-sm font-medium text-gray-600 mb-1">โรคประจำตัว</label>
+          <input id="pf_underlying" class="input-field" value="${p?.underlying_disease||''}">
+        </div>
+        <div>
+          <label for="pf_drug_allergy" class="block text-sm font-medium text-gray-600 mb-1">แพ้ยา</label>
+          <input id="pf_drug_allergy" class="input-field" value="${p?.drug_allergy||''}">
+        </div>
+        <div>
+          <label for="pf_food_allergy" class="block text-sm font-medium text-gray-600 mb-1">แพ้อาหาร</label>
+          <input id="pf_food_allergy" class="input-field" value="${p?.food_allergy||''}">
+        </div>
+        <div>
+          <label for="pf_staff" class="block text-sm font-medium text-gray-600 mb-1">ชื่อเจ้าหน้าที่</label>
+          <input id="pf_staff" class="input-field" value="${p?.staff_name||''}">
+        </div>
+      </div>
+
+      <hr class="my-4">
+      <h3 class="font-bold text-gray-700">🌡️ Vital Signs</h3>
+      <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+        <div>
+          <label for="pf_temp" class="block text-sm font-medium text-gray-600 mb-1">🌡️ อุณหภูมิ (°C)</label>
+          <input id="pf_temp" type="number" step="0.1" min="35" max="42" class="input-field" value="${p?.temperature||''}">
+          <p class="text-xs text-gray-400 mt-1">ปกติ: 36.5-37.5°C</p>
+        </div>
+        <div>
+          <label for="pf_pr" class="block text-sm font-medium text-gray-600 mb-1">💨 PR (bpm)</label>
+          <input id="pf_pr" type="number" min="40" max="200" class="input-field" value="${p?.pr||''}">
+          <p class="text-xs text-gray-400 mt-1">ปกติ: 60-100 bpm</p>
+        </div>
+        <div>
+          <label for="pf_bp_sys" class="block text-sm font-medium text-gray-600 mb-1">❤️ BP Systolic</label>
+          <input id="pf_bp_sys" type="number" min="60" max="250" class="input-field" value="${p?.bp_systolic||''}">
+          <p class="text-xs text-gray-400 mt-1">ปกติ: &lt;120 mmHg</p>
+        </div>
+        <div>
+          <label for="pf_bp_dia" class="block text-sm font-medium text-gray-600 mb-1">❤️ BP Diastolic</label>
+          <input id="pf_bp_dia" type="number" min="40" max="150" class="input-field" value="${p?.bp_diastolic||''}">
+          <p class="text-xs text-gray-400 mt-1">ปกติ: &lt;80 mmHg</p>
+        </div>
+        <div>
+          <label for="pf_spo2" class="block text-sm font-medium text-gray-600 mb-1">🫀 SpO2 (%)</label>
+          <input id="pf_spo2" type="number" min="70" max="100" class="input-field" value="${p?.spo2||''}">
+          <p class="text-xs text-gray-400 mt-1">ปกติ: 95-100%</p>
+        </div>
+        <div>
+          <label for="pf_dtx" class="block text-sm font-medium text-gray-600 mb-1">🩸 DTX (mg/dL)</label>
+          <input id="pf_dtx" type="number" min="20" max="600" class="input-field" value="${p?.dtx||''}">
+          <p class="text-xs text-gray-400 mt-1">ปกติ: 70-100 mg/dL</p>
+        </div>
+        <div>
+          <label for="pf_pain" class="block text-sm font-medium text-gray-600 mb-1">😣 Pain Score (0-10)</label>
+          <select id="pf_pain" class="input-field">
+            <option value="">เลือก</option>
+            ${[0,1,2,3,4,5,6,7,8,9,10].map(n=>`<option ${p?.pain_score==n?'selected':''}>${n}</option>`).join('')}
+          </select>
+          <p class="text-xs text-gray-400 mt-1">0=ไม่เจ็บ, 10=เจ็บมาก</p>
+        </div>
+      </div>
+
+      <hr class="my-4">
+      <h3 class="font-bold text-gray-700">📋 การวินิจฉัย</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label for="pf_symptom" class="block text-sm font-medium text-gray-600 mb-1">กลุ่มอาการ</label>
+          <select id="pf_symptom" class="input-field">
+            <option value="">เลือก</option>
+            ${SYMPTOM_GROUPS.map(s=>`<option ${p?.symptom_group===s?'selected':''}>${s}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label for="pf_diag" class="block text-sm font-medium text-gray-600 mb-1">วินิจฉัย</label>
+          <input id="pf_diag" class="input-field" value="${p?.diagnosis||''}">
+        </div>
+      </div>
+      <div>
+        <label for="pf_details" class="block text-sm font-medium text-gray-600 mb-1">รายละเอียดเพิ่มเติม</label>
+        <textarea id="pf_details" class="input-field" rows="3">${p?.details||''}</textarea>
+      </div>
+
+      <div class="flex gap-3 pt-4">
+        <button type="button" id="savePatientBtn" onclick="savePatient('${type}','${editId||''}')" class="btn-primary flex-1">${isEdit?'บันทึกการแก้ไข':'เพิ่มข้อมูล'}</button>
+        <button type="button" onclick="document.getElementById('patientModal').remove()" class="btn-secondary flex-1">ยกเลิก</button>
+      </div>
+    </form>
+  </div>`;
+  document.body.appendChild(modal);
+  lucide.createIcons();
+}
+
+function updateDepartments() {
+  const fac = document.getElementById('pf_faculty')?.value;
+  const dept = document.getElementById('pf_dept');
+  if(!dept) return;
+  const depts = DEPARTMENTS_MAP[fac]||[];
+  dept.innerHTML = '<option value="">เลือก</option>'+depts.map(d=>`<option>${d}</option>`).join('');
+}
+
+async function savePatient(type, editId) {
+  const name = document.getElementById('pf_name')?.value;
+  if(!name){showToast('กรุณากรอกชื่อ-สกุล','error');return;}
+  
+  if(!editId && allData.length>=999){showToast('ข้อมูลเต็มแล้ว (999 รายการ)','error');return;}
+
+  const btn = document.getElementById('savePatientBtn');
+  btn.disabled=true;btn.textContent='กำลังบันทึก...';
+
+  const visitDateTime = document.getElementById('pf_visit_date')?.value || new Date().toISOString();
+
+  const data = {
+    record_type:'patient', patient_type:type,
+    full_name: name,
+    id_card: document.getElementById('pf_idcard')?.value||'',
+    gender: document.getElementById('pf_gender')?.value||'',
+    religion: document.getElementById('pf_religion')?.value||'',
+    phone: document.getElementById('pf_phone')?.value||'',
+    blood_group: document.getElementById('pf_blood')?.value||'',
+    weight: parseFloat(document.getElementById('pf_weight')?.value)||0,
+    height: parseFloat(document.getElementById('pf_height')?.value)||0,
+    treatment_rights: document.getElementById('pf_rights')?.value||'',
+    underlying_disease: document.getElementById('pf_underlying')?.value||'',
+    drug_allergy: document.getElementById('pf_drug_allergy')?.value||'',
+    food_allergy: document.getElementById('pf_food_allergy')?.value||'',
+    staff_name: document.getElementById('pf_staff')?.value||'',
+    temperature: parseFloat(document.getElementById('pf_temp')?.value)||0,
+    pr: parseInt(document.getElementById('pf_pr')?.value)||0,
+    bp_systolic: parseInt(document.getElementById('pf_bp_sys')?.value)||0,
+    bp_diastolic: parseInt(document.getElementById('pf_bp_dia')?.value)||0,
+    spo2: parseInt(document.getElementById('pf_spo2')?.value)||0,
+    dtx: parseInt(document.getElementById('pf_dtx')?.value)||0,
+    pain_score: parseInt(document.getElementById('pf_pain')?.value)||0,
+    symptom_group: document.getElementById('pf_symptom')?.value||'',
+    diagnosis: document.getElementById('pf_diag')?.value||'',
+    details: document.getElementById('pf_details')?.value||'',
+    visit_date: visitDateTime,
+    student_id:'',year:'',faculty:'',department:'',division:'',position:'',outsider_type:'',
+    med_name:'',med_category:'',med_stock:0,med_unit:'',med_expiry:'',med_low_threshold:0,
+    rx_code:'',rx_patient_name:'',rx_med_name:'',rx_quantity:0,rx_instructions:'',rx_date:'',rx_symptom:'',rx_time:'',
+    setting_type:'',setting_name:'',setting_value:''
+  };
+
+  if(type==='student'){
+    data.student_id=document.getElementById('pf_studentid')?.value||'';
+    data.year=document.getElementById('pf_year')?.value||'';
+    data.faculty=document.getElementById('pf_faculty')?.value||'';
+    data.department=document.getElementById('pf_dept')?.value||'';
+  }
+  if(type==='staff'){
+    data.faculty=document.getElementById('pf_faculty')?.value||'';
+    data.division=document.getElementById('pf_division')?.value||'';
+    data.position=document.getElementById('pf_position')?.value||'';
+  }
+  if(type==='outsider'){
+    data.outsider_type=document.getElementById('pf_outsider_type')?.value||'';
+  }
+
+  let result;
+  if(editId){
+    const existing = allData.find(d=>d.__backendId===editId);
+    result = await window.dataSdk.update({...existing,...data});
+  } else {
+    result = await window.dataSdk.create(data);
+  }
+
+  if(result.isOk){
+    showToast(editId?'แก้ไขข้อมูลสำเร็จ':'เพิ่มข้อมูลสำเร็จ');
+    document.getElementById('patientModal')?.remove();
+  } else {
+    showToast('เกิดข้อผิดพลาด กรุณาลองใหม่','error');
+    btn.disabled=false;btn.textContent=editId?'บันทึกการแก้ไข':'เพิ่มข้อมูล';
+  }
+}
+
+function viewPatient(id) {
+  const p = allData.find(d=>d.__backendId===id);
+  if(!p) return;
+  const modal = document.createElement('div');
+  modal.className='modal-overlay';modal.id='viewModal';
+  const typeLabel={student:'นักศึกษา',staff:'บุคลากร',outsider:'ผู้ป่วยนอก'}[p.patient_type]||'';
+  modal.innerHTML=`
+  <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90%] overflow-auto mx-4 fade-in">
+    <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
+      <h2 class="text-lg font-bold text-gray-800">👁️ ข้อมูล${typeLabel}: ${p.full_name}</h2>
+      <button onclick="document.getElementById('viewModal').remove()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+    </div>
+    <div class="p-6 space-y-3 text-sm">
+      <div class="grid grid-cols-2 gap-3">
+        <p><strong>วันที่:</strong> ${formatDateTime(p.visit_date)}</p>
+        <p><strong>เจ้าหน้าที่:</strong> ${p.staff_name||'-'}</p>
+        <p><strong>เลขบัตร:</strong> ${p.id_card||'-'}</p>
+        <p><strong>เพศ:</strong> ${p.gender||'-'}</p>
+        <p><strong>ศาสนา:</strong> ${p.religion||'-'}</p>
+        <p><strong>เบอร์โทร:</strong> ${p.phone||'-'}</p>
+        <p><strong>น้ำหนัก:</strong> ${p.weight||'-'} kg</p>
+        <p><strong>ส่วนสูง:</strong> ${p.height||'-'} cm</p>
+        <p><strong>กรุ๊ปเลือด:</strong> ${p.blood_group||'-'}</p>
+        ${p.patient_type==='student'?`
+        <p><strong>รหัสนักศึกษา:</strong> ${p.student_id||'-'}</p>
+        <p><strong>ชั้นปี:</strong> ${p.year||'-'}</p>
+        <p><strong>คณะ:</strong> ${p.faculty||'-'}</p>
+        <p><strong>สาขา:</strong> ${p.department||'-'}</p>`:''}
+        ${p.patient_type==='staff'?`
+        <p><strong>คณะ/สังกัด:</strong> ${p.faculty||'-'}</p>
+        <p><strong>ส่วนงาน:</strong> ${p.division||'-'}</p>
+        <p><strong>ตำแหน่ง:</strong> ${p.position||'-'}</p>`:''}
+        ${p.patient_type==='outsider'?`<p><strong>ประเภท:</strong> ${p.outsider_type||'-'}</p>`:''}
+        <p><strong>สิทธิ์การรักษา:</strong> ${p.treatment_rights||'-'}</p>
+        <p><strong>โรคประจำตัว:</strong> ${p.underlying_disease||'-'}</p>
+        <p><strong>แพ้ยา:</strong> ${p.drug_allergy||'-'}</p>
+        <p><strong>แพ้อาหาร:</strong> ${p.food_allergy||'-'}</p>
+      </div>
+      <hr>
+      <h3 class="font-bold text-gray-700">🌡️ Vital Signs</h3>
+      <div class="grid grid-cols-3 gap-3">
+        <p>🌡️ อุณหภูมิ: <strong>${p.temperature||'-'} °C</strong></p>
+        <p>💨 PR: <strong>${p.pr||'-'} bpm</strong></p>
+        <p>❤️ BP: <strong>${p.bp_systolic||'-'}/${p.bp_diastolic||'-'} mmHg</strong></p>
+        <p>🫀 SpO2: <strong>${p.spo2||'-'}%</strong></p>
+        <p>🩸 DTX: <strong>${p.dtx||'-'} mg/dL</strong></p>
+        <p>😣 Pain: <strong>${p.pain_score||0}/10</strong></p>
+      </div>
+      <hr>
+      <p><strong>กลุ่มอาการ:</strong> ${p.symptom_group||'-'}</p>
+      <p><strong>วินิจฉัย:</strong> ${p.diagnosis||'-'}</p>
+      <p><strong>รายละเอียด:</strong> ${p.details||'-'}</p>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+function confirmDeletePatient(id) {
+  const p = allData.find(d=>d.__backendId===id);
+  if(!p)return;
+  const modal=document.createElement('div');modal.className='modal-overlay';modal.id='delModal';
+  modal.innerHTML=`
+  <div class="bg-white rounded-2xl p-6 max-w-sm mx-4 fade-in text-center">
+    <p class="text-4xl mb-3">⚠️</p>
+    <h3 class="font-bold text-lg mb-2">ยืนยันการลบ</h3>
+    <p class="text-sm text-gray-600 mb-3">ต้องการลบข้อมูล <strong>"${p.full_name}"</strong> หรือไม่?</p>
+    <p class="text-xs text-orange-600 bg-orange-50 p-2 rounded mb-4">💾 ข้อมูลได้ถูกสำรองไว้แล้ว คุณสามารถกู้คืนได้</p>
+    <div class="flex gap-3">
+      <button id="delConfirmBtn" onclick="deletePatient('${id}')" class="btn-danger flex-1">ลบ</button>
+      <button onclick="document.getElementById('delModal').remove()" class="btn-secondary flex-1">ยกเลิก</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+async function deletePatient(id) {
+  const p=allData.find(d=>d.__backendId===id);
+  if(!p)return;
+  const btn=document.getElementById('delConfirmBtn');
+  if(btn){btn.disabled=true;btn.textContent='กำลังลบ...';}
+  const r=await window.dataSdk.delete(p);
+  if(r.isOk){showToast('ลบข้อมูลสำเร็จ');document.getElementById('delModal')?.remove();}
+  else{showToast('เกิดข้อผิดพลาด','error');if(btn){btn.disabled=false;btn.textContent='ลบ';}}
+}
+
+function downloadPatientPDF(id) {
+  const p=allData.find(d=>d.__backendId===id);
+  if(!p)return;
+  const typeLabel={student:'นักศึกษา',staff:'บุคลากร',outsider:'ผู้ป่วยนอก'}[p.patient_type]||'';
+  const content=`
+ระบบจัดการห้องพยาบาล มทร.พระนคร
+ประวัติการรักษา - ${typeLabel}
+==========================================
+วันที่: ${formatDateTime(p.visit_date)}
+เจ้าหน้าที่: ${p.staff_name||'-'}
+ชื่อ-สกุล: ${p.full_name}
+เลขบัตร: ${p.id_card||'-'}
+เพศ: ${p.gender||'-'} | ศาสนา: ${p.religion||'-'}
+น้ำหนัก: ${p.weight||'-'} kg | ส่วนสูง: ${p.height||'-'} cm
+กรุ๊ปเลือด: ${p.blood_group||'-'}
+เบอร์โทร: ${p.phone||'-'}
+${p.patient_type==='student'?`รหัส: ${p.student_id||'-'} | ชั้นปี: ${p.year||'-'}\nคณะ: ${p.faculty||'-'} | สาขา: ${p.department||'-'}`:''}
+${p.patient_type==='staff'?`คณะ/สังกัด: ${p.faculty||'-'} | ส่วนงาน: ${p.division||'-'} | ตำแหน่ง: ${p.position||'-'}`:''}
+${p.patient_type==='outsider'?`ประเภท: ${p.outsider_type||'-'}`:''}
+สิทธิ์: ${p.treatment_rights||'-'}
+โรคประจำตัว: ${p.underlying_disease||'-'}
+แพ้ยา: ${p.drug_allergy||'-'} | แพ้อาหาร: ${p.food_allergy||'-'}
+==========================================
+Vital Signs
+อุณหภูมิ: ${p.temperature||'-'}°C | PR: ${p.pr||'-'} | BP: ${p.bp_systolic||'-'}/${p.bp_diastolic||'-'}
+SpO2: ${p.spo2||'-'}% | DTX: ${p.dtx||'-'} | Pain: ${p.pain_score||0}/10
+==========================================
+กลุ่มอาการ: ${p.symptom_group||'-'}
+วินิจฉัย: ${p.diagnosis||'-'}
+รายละเอียด: ${p.details||'-'}
+`;
+  const blob=new Blob([content],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`patient_${p.full_name}_${Date.now()}.txt`;
+  a.click();URL.revokeObjectURL(url);
+  showToast('ดาวน์โหลดสำเร็จ');
+}
+
+// ===== MEDICINE =====
+function renderMedicine() {
+  const meds = getMedicines();
+  const lowStockMeds = meds.filter(m=>(m.med_stock||0)<=(m.med_low_threshold||10));
+  const expiredMeds = meds.filter(m=>m.med_expiry?((new Date(m.med_expiry)-new Date())/(1000*60*60*24))<=0:false);
+  const expiringMeds = meds.filter(m=>m.med_expiry?((new Date(m.med_expiry)-new Date())/(1000*60*60*24))<=30&&(new Date(m.med_expiry)-new Date())/(1000*60*60*24)>0:false);
+  const totalStock = meds.reduce((sum,m)=>sum+(m.med_stock||0),0);
+  
+  return `
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="stat-card" style="background:linear-gradient(135deg,#0e7490,#06b6d4)">
+      <p class="text-xs opacity-80">ยาทั้งหมด</p>
+      <p class="text-3xl font-bold mt-1">${meds.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#10b981,#34d399)">
+      <p class="text-xs opacity-80">สต็อกรวม</p>
+      <p class="text-3xl font-bold mt-1">${totalStock}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)">
+      <p class="text-xs opacity-80">⏰ ใกล้หมดอายุ</p>
+      <p class="text-3xl font-bold mt-1">${expiringMeds.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#ef4444,#f87171)">
+      <p class="text-xs opacity-80">🚨 สต็อกต่ำ</p>
+      <p class="text-3xl font-bold mt-1">${lowStockMeds.length}</p>
+    </div>
+  </div>
+
+  ${(lowStockMeds.length||expiringMeds.length||expiredMeds.length)?`
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+    ${lowStockMeds.length?`<div class="card p-4 border-l-4 border-yellow-400 bg-yellow-50">
+      <p class="text-sm font-bold text-yellow-700">⚠️ สต็อกต่ำ (${lowStockMeds.length})</p>
+      ${lowStockMeds.slice(0,3).map(m=>`<p class="text-xs text-yellow-600 mt-1">💊 ${m.med_name}: ${m.med_stock||0}/${m.med_low_threshold||10}</p>`).join('')}
+      ${lowStockMeds.length>3?`<p class="text-xs text-yellow-600 mt-1">... และอีก ${lowStockMeds.length-3} รายการ</p>`:''}
+    </div>`:''}
+    ${expiringMeds.length?`<div class="card p-4 border-l-4 border-orange-400 bg-orange-50">
+      <p class="text-sm font-bold text-orange-700">📅 ใกล้หมดอายุ (${expiringMeds.length})</p>
+      ${expiringMeds.slice(0,3).map(m=>{const d=Math.round((new Date(m.med_expiry)-new Date())/(1000*60*60*24));return `<p class="text-xs text-orange-600 mt-1">💊 ${m.med_name}: ${d} วัน</p>`;}).join('')}
+      ${expiringMeds.length>3?`<p class="text-xs text-orange-600 mt-1">... และอีก ${expiringMeds.length-3} รายการ</p>`:''}
+    </div>`:''}
+    ${expiredMeds.length?`<div class="card p-4 border-l-4 border-red-400 bg-red-50">
+      <p class="text-sm font-bold text-red-700">🚫 หมดอายุแล้ว (${expiredMeds.length})</p>
+      ${expiredMeds.slice(0,3).map(m=>`<p class="text-xs text-red-600 mt-1">💊 ${m.med_name}: ${formatDate(m.med_expiry)}</p>`).join('')}
+      ${expiredMeds.length>3?`<p class="text-xs text-red-600 mt-1">... และอีก ${expiredMeds.length-3} รายการ</p>`:''}
+    </div>`:''}
+  </div>`:''}
+
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <input type="text" id="searchMed" class="input-field max-w-xs" placeholder="🔍 ค้นหายา" oninput="filterMeds()">
+    <button class="btn-primary flex items-center gap-1" onclick="openMedForm()">
+      <i data-lucide="plus" style="width:16px;height:16px"></i> ➕ เพิ่มยา
+    </button>
+  </div>
+  <div class="card overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead><tr class="bg-gray-50 text-left text-xs text-gray-500">
+        <th class="p-3">ชื่อยา</th><th class="p-3">หมวดหมู่</th><th class="p-3">สต็อก</th><th class="p-3">หน่วย</th><th class="p-3">Lot No</th><th class="p-3">ตำแหน่งเก็บ</th><th class="p-3">วันหมดอายุ</th><th class="p-3">สถานะ</th><th class="p-3 text-center">จัดการ</th>
+      </tr></thead>
+      <tbody id="medTableBody">
+        ${meds.length?meds.map(m=>{
+          const low=(m.med_stock||0)<=(m.med_low_threshold||10);
+          const daysLeft=m.med_expiry?Math.round((new Date(m.med_expiry)-new Date())/(1000*60*60*24)):null;
+          const expired=daysLeft!==null&&daysLeft<=0;
+          const expiring=daysLeft!==null&&daysLeft<=30&&daysLeft>0;
+          return `<tr class="table-row border-t border-gray-100">
+            <td class="p-3 font-medium">${m.med_name||'-'}</td>
+            <td class="p-3 text-xs">${m.med_category||'-'}</td>
+            <td class="p-3 font-bold ${low?'text-red-500':''}">${m.med_stock||0}</td>
+            <td class="p-3">${m.med_unit||'-'}</td>
+            <td class="p-3 text-xs font-mono">${m.med_lot_no||'-'}</td>
+            <td class="p-3 text-xs font-bold text-blue-600">${m.med_storage_location||'-'}</td>
+            <td class="p-3 text-xs ${expired?'text-red-600 font-bold':expiring?'text-orange-600 font-bold':''}">${m.med_expiry?formatDate(m.med_expiry)+' ('+daysLeft+' วัน)':'-'}</td>
+            <td class="p-3">${expired?'<span class="badge bg-red-100 text-red-600">🚫 หมดอายุ</span>':''}${low&&!expired?'<span class="badge bg-red-100 text-red-600">💨 สต็อกต่ำ</span>':''}${expiring&&!expired?'<span class="badge bg-orange-100 text-orange-600">⏰ ใกล้หมดอายุ</span>':''}${!low&&!expired&&!expiring?'<span class="badge bg-green-100 text-green-600">✅ พร้อมใช้</span>':''}</td>
+            <td class="p-3 text-center">
+              <div class="flex items-center justify-center gap-1">
+                <button onclick="viewMed('${m.__backendId}')" class="p-1 hover:bg-blue-50 rounded" title="ดู">👁️</button>
+                <button onclick="openMedForm('${m.__backendId}')" class="p-1 hover:bg-yellow-50 rounded" title="แก้ไข">📝</button>
+                <button onclick="confirmDeleteMed('${m.__backendId}')" class="p-1 hover:bg-red-50 rounded" title="ลบ">🗑️</button>
+              </div>
+            </td>
+          </tr>`}).join(''):`<tr><td colspan="9" class="p-8 text-center text-gray-400">ยังไม่มีข้อมูลยา</td></tr>`}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function filterMeds(){
+  const q=(document.getElementById('searchMed')?.value||'').toLowerCase();
+  const meds=getMedicines().filter(m=>(m.med_name||'').toLowerCase().includes(q)||(m.med_category||'').toLowerCase().includes(q));
+  const tbody=document.getElementById('medTableBody');
+  if(!tbody)return;
+  if(!meds.length){tbody.innerHTML='<tr><td colspan="9" class="p-8 text-center text-gray-400">ไม่พบ</td></tr>';return;}
+  tbody.innerHTML=meds.map(m=>{
+    const low=(m.med_stock||0)<=(m.med_low_threshold||10);
+    const daysLeft=m.med_expiry?Math.round((new Date(m.med_expiry)-new Date())/(1000*60*60*24)):null;
+    const expired=daysLeft!==null&&daysLeft<=0;
+    const expiring=daysLeft!==null&&daysLeft<=30&&daysLeft>0;
+    return `<tr class="table-row border-t"><td class="p-3 font-medium">${m.med_name}</td><td class="p-3 text-xs">${m.med_category||'-'}</td><td class="p-3 font-bold ${low?'text-red-500':''}">${m.med_stock||0}</td><td class="p-3">${m.med_unit||'-'}</td><td class="p-3 text-xs font-mono">${m.med_lot_no||'-'}</td><td class="p-3 text-xs font-bold text-blue-600">${m.med_storage_location||'-'}</td><td class="p-3 text-xs ${expired?'text-red-600 font-bold':expiring?'text-orange-600 font-bold':''}">${m.med_expiry?formatDate(m.med_expiry)+' ('+daysLeft+' วัน)':'-'}</td><td class="p-3">${expired?'<span class="badge bg-red-100 text-red-600">🚫 หมดอายุ</span>':''}${low&&!expired?'<span class="badge bg-red-100 text-red-600">💨 สต็อกต่ำ</span>':''}${expiring&&!expired?'<span class="badge bg-orange-100 text-orange-600">⏰ ใกล้หมดอายุ</span>':''}${!low&&!expired&&!expiring?'<span class="badge bg-green-100 text-green-600">✅ พร้อมใช้</span>':''}</td><td class="p-3 text-center"><div class="flex items-center justify-center gap-1"><button onclick="viewMed('${m.__backendId}')" class="p-1">👁️</button><button onclick="openMedForm('${m.__backendId}')" class="p-1">📝</button><button onclick="confirmDeleteMed('${m.__backendId}')" class="p-1">🗑️</button></div></td></tr>`;
+  }).join('');
+}
+
+function openMedForm(editId=null) {
+  const m=editId?allData.find(d=>d.__backendId===editId):null;
+  const modal=document.createElement('div');modal.className='modal-overlay';modal.id='medModal';
+  const medUnits = ['เม็ด','แผง','แคปซูล','ขวด','หลอด','ML','กล่อง','ซอง','กรัม','ลูก'];
+  modal.innerHTML=`
+  <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90%] overflow-auto mx-4 fade-in">
+    <div class="sticky top-0 bg-white border-b px-6 py-4 flex items-center justify-between z-10">
+      <h2 class="text-lg font-bold">${m?'แก้ไข':'เพิ่ม'}ยา</h2>
+      <button onclick="document.getElementById('medModal').remove()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+    </div>
+    <form onsubmit="return false" class="p-6 space-y-4">
+      <div><label for="mf_name" class="block text-sm font-medium mb-1">ชื่อยา *</label><input id="mf_name" class="input-field" required value="${m?.med_name||''}"></div>
+      <div><label for="mf_cat" class="block text-sm font-medium mb-1">หมวดหมู่</label><select id="mf_cat" class="input-field"><option value="">เลือก</option>${MED_CATEGORIES.map(c=>`<option ${m?.med_category===c?'selected':''}>${c}</option>`).join('')}</select></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label for="mf_stock" class="block text-sm font-medium mb-1">จำนวนสต็อก</label><input id="mf_stock" type="number" min="0" class="input-field" value="${m?.med_stock||0}"></div>
+        <div><label for="mf_unit" class="block text-sm font-medium mb-1">หน่วย</label><select id="mf_unit" class="input-field"><option value="">เลือก</option>${medUnits.map(u=>`<option ${m?.med_unit===u?'selected':''}>${u}</option>`).join('')}</select></div>
+      </div>
+      <div><label for="mf_lot" class="block text-sm font-medium mb-1">Lot No (เลขล็อตยา)</label><input id="mf_lot" class="input-field" placeholder="เช่น 2024ABC123" value="${m?.med_lot_no||''}"></div>
+      <div><label for="mf_location" class="block text-sm font-medium mb-1">ตำแหน่งเก็บ</label><input id="mf_location" class="input-field" placeholder="เช่น A1, B3, ชั้น1" value="${m?.med_storage_location||''}"></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label for="mf_purchase" class="block text-sm font-medium mb-1">วันสั่งซื้อ</label><input id="mf_purchase" type="date" class="input-field" value="${m?.med_purchase_date||''}"></div>
+        <div><label for="mf_expiry" class="block text-sm font-medium mb-1">วันหมดอายุ</label><input id="mf_expiry" type="date" class="input-field" value="${m?.med_expiry||''}"></div>
+      </div>
+      <div><label for="mf_threshold" class="block text-sm font-medium mb-1">แจ้งเตือนเมื่อเหลือ</label><input id="mf_threshold" type="number" min="0" class="input-field" value="${m?.med_low_threshold||10}"></div>
+      <div class="flex gap-3 pt-2">
+        <button type="button" id="saveMedBtn" onclick="saveMed('${editId||''}')" class="btn-primary flex-1">${m?'บันทึก':'เพิ่มยา'}</button>
+        <button type="button" onclick="document.getElementById('medModal').remove()" class="btn-secondary flex-1">ยกเลิก</button>
+      </div>
+    </form>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+async function saveMed(editId) {
+  const name=document.getElementById('mf_name')?.value;
+  if(!name){showToast('กรุณากรอกชื่อยา','error');return;}
+  if(!editId&&allData.length>=999){showToast('ข้อมูลเต็มแล้ว','error');return;}
+  const btn=document.getElementById('saveMedBtn');btn.disabled=true;btn.textContent='กำลังบันทึก...';
+  const data={
+    record_type:'medicine',patient_type:'',full_name:'',id_card:'',student_id:'',year:'',faculty:'',department:'',division:'',position:'',outsider_type:'',gender:'',weight:0,height:0,blood_group:'',religion:'',phone:'',treatment_rights:'',underlying_disease:'',drug_allergy:'',food_allergy:'',temperature:0,pr:0,bp_systolic:0,bp_diastolic:0,spo2:0,dtx:0,pain_score:0,symptom_group:'',diagnosis:'',details:'',staff_name:'',visit_date:'',
+    med_name:name,
+    med_category:document.getElementById('mf_cat')?.value||'',
+    med_stock:parseInt(document.getElementById('mf_stock')?.value)||0,
+    med_unit:document.getElementById('mf_unit')?.value||'',
+    med_lot_no:document.getElementById('mf_lot')?.value||'',
+    med_storage_location:document.getElementById('mf_location')?.value||'',
+    med_purchase_date:document.getElementById('mf_purchase')?.value||'',
+    med_expiry:document.getElementById('mf_expiry')?.value||'',
+    med_low_threshold:parseInt(document.getElementById('mf_threshold')?.value)||10,
+    rx_code:'',rx_patient_name:'',rx_med_name:'',rx_quantity:0,rx_instructions:'',rx_date:'',rx_symptom:'',
+    setting_type:'',setting_name:'',setting_value:''
+  };
+  let r;
+  if(editId){const ex=allData.find(d=>d.__backendId===editId);r=await window.dataSdk.update({...ex,...data});}
+  else r=await window.dataSdk.create(data);
+  if(r.isOk){showToast(editId?'แก้ไขสำเร็จ':'เพิ่มยาสำเร็จ');document.getElementById('medModal')?.remove();}
+  else{showToast('เกิดข้อผิดพลาด','error');btn.disabled=false;btn.textContent='บันทึก';}
+}
+
+function viewMed(id){
+  const m=allData.find(d=>d.__backendId===id);if(!m)return;
+  const modal=document.createElement('div');modal.className='modal-overlay';modal.id='viewMedModal';
+  const daysLeft=m.med_expiry?Math.round((new Date(m.med_expiry)-new Date())/(1000*60*60*24)):null;
+  modal.innerHTML=`<div class="bg-white rounded-2xl p-6 max-w-md mx-4 fade-in">
+    <div class="flex justify-between mb-4"><h2 class="font-bold text-lg">💊 ${m.med_name}</h2><button onclick="document.getElementById('viewMedModal').remove()" class="text-gray-400 text-2xl">&times;</button></div>
+    <div class="space-y-2 text-sm"><p><strong>หมวดหมู่:</strong> ${m.med_category||'-'}</p><p><strong>สต็อก:</strong> ${m.med_stock||0} ${m.med_unit||''}</p><p><strong>Lot No:</strong> <span class="font-mono">${m.med_lot_no||'-'}</span></p><p><strong>ตำแหน่งเก็บ:</strong> <span class="font-bold text-blue-600">${m.med_storage_location||'-'}</span></p><p><strong>วันสั่งซื้อ:</strong> ${m.med_purchase_date?formatDate(m.med_purchase_date):'-'}</p><p><strong>วันหมดอายุ:</strong> ${m.med_expiry?formatDate(m.med_expiry)+' ('+daysLeft+' วัน)':'-'}</p><p><strong>แจ้งเตือนเมื่อเหลือ:</strong> ${m.med_low_threshold||10}</p></div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+function confirmDeleteMed(id){
+  const m=allData.find(d=>d.__backendId===id);if(!m)return;
+  const modal=document.createElement('div');modal.className='modal-overlay';modal.id='delMedModal';
+  modal.innerHTML=`<div class="bg-white rounded-2xl p-6 max-w-sm mx-4 fade-in text-center">
+    <p class="text-4xl mb-3">⚠️</p><h3 class="font-bold text-lg mb-2">ยืนยันลบยา</h3>
+    <p class="text-sm text-gray-600 mb-3">ต้องการลบยา <strong>"${m.med_name}"</strong> หรือไม่?</p>
+    <p class="text-xs text-orange-600 bg-orange-50 p-2 rounded mb-4">💾 ข้อมูลได้ถูกสำรองไว้แล้ว</p>
+    <div class="flex gap-3"><button id="delMedConfBtn" onclick="deleteMed('${id}')" class="btn-danger flex-1">ลบ</button><button onclick="document.getElementById('delMedModal').remove()" class="btn-secondary flex-1">ยกเลิก</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+async function deleteMed(id){
+  const m=allData.find(d=>d.__backendId===id);if(!m)return;
+  const btn=document.getElementById('delMedConfBtn');if(btn){btn.disabled=true;btn.textContent='...';}
+  const r=await window.dataSdk.delete(m);
+  if(r.isOk){showToast('ลบสำเร็จ');document.getElementById('delMedModal')?.remove();}
+  else{showToast('ผิดพลาด','error');if(btn){btn.disabled=false;btn.textContent='ลบ';}}
+}
+
+// ===== DISPENSING =====
+function renderDispensing() {
+  const disps=getDispensings();
+  const today=new Date().toDateString();
+  const todayDisps=disps.filter(d=>d.rx_date&&new Date(d.rx_date).toDateString()===today);
+  const totalQty=disps.reduce((sum,d)=>sum+(d.rx_quantity||0),0);
+  
+  return `
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="stat-card" style="background:linear-gradient(135deg,#0e7490,#06b6d4)">
+      <p class="text-xs opacity-80">รายการทั้งหมด</p>
+      <p class="text-3xl font-bold mt-1">${disps.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa)">
+      <p class="text-xs opacity-80">จ่ายวันนี้</p>
+      <p class="text-3xl font-bold mt-1">${todayDisps.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#10b981,#34d399)">
+      <p class="text-xs opacity-80">ยาที่จ่ายไปรวม</p>
+      <p class="text-3xl font-bold mt-1">${totalQty}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)">
+      <p class="text-xs opacity-80">ประเภทยา</p>
+      <p class="text-3xl font-bold mt-1">${new Set(disps.map(d=>d.rx_med_name)).size}</p>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <button class="btn-primary flex items-center gap-1" onclick="openDispForm()">
+      <i data-lucide="plus" style="width:16px;height:16px"></i> จ่ายยาใหม่
+    </button>
+  </div>
+  <div class="card overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead><tr class="bg-gray-50 text-left text-xs text-gray-500">
+        <th class="p-3">รหัส RX</th><th class="p-3">วันที่</th><th class="p-3">ผู้ป่วย</th><th class="p-3">อาการ</th><th class="p-3">ยา</th><th class="p-3">จำนวน</th><th class="p-3">หน่วย</th><th class="p-3">วิธีใช้</th><th class="p-3">พิมพ์</th>
+      </tr></thead>
+      <tbody>
+        ${disps.length?disps.map(d=>`
+        <tr class="table-row border-t border-gray-100">
+          <td class="p-3 font-mono font-bold text-primary">${d.rx_code||'-'}</td>
+          <td class="p-3 text-xs">${formatDateTime(d.rx_date)}</td>
+          <td class="p-3 font-medium">${d.rx_patient_name||'-'}</td>
+          <td class="p-3 text-xs"><span class="badge bg-cyan-100 text-cyan-700">${d.rx_symptom||'-'}</span></td>
+          <td class="p-3">${d.rx_med_name||'-'}</td>
+          <td class="p-3 text-center font-bold">${d.rx_quantity||0}</td>
+          <td class="p-3 text-center font-bold">${d.rx_unit||'-'}</td>
+          <td class="p-3 text-xs">${d.rx_instructions||'-'}</td>
+          <td class="p-3"><button onclick="printLabel('${d.__backendId}')" class="btn-secondary text-xs py-1 px-2">🏷️ พิมพ์ฉลาก</button></td>
+        </tr>`).join(''):'<tr><td colspan="9" class="p-8 text-center text-gray-400">ยังไม่มีรายการจ่ายยา</td></tr>'}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function openDispForm(){
+  const meds=getMedicines();
+  const patients=getAllPatients();
+  const today=new Date().toDateString();
+  const todayPatients=patients.filter(p=>p.visit_date&&new Date(p.visit_date).toDateString()===today);
+  const medUnits=['เม็ด','แผง','แคปซูล','ขวด','หลอด','ML','กล่อง','ซอง'];
+  const modal=document.createElement('div');modal.className='modal-overlay';modal.id='dispModal';
+  modal.innerHTML=`
+  <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90%] overflow-auto mx-4 fade-in">
+    <div class="sticky top-0 bg-white border-b px-6 py-4 flex justify-between z-10">
+      <h2 class="font-bold text-lg">📋 จ่ายยา (RX: ${generateRX()})</h2>
+      <button onclick="document.getElementById('dispModal').remove()" class="text-gray-400 text-2xl">&times;</button>
+    </div>
+    <form onsubmit="return false" class="p-6 space-y-4">
+      <div class="flex gap-2 items-end">
+        <div class="flex-1">
+          <label for="df_date" class="block text-sm font-medium mb-1">📅 วันเวลาจ่ายยา *</label>
+          <input id="df_date" type="datetime-local" class="input-field" required value="${new Date().toISOString().slice(0,16)}">
+        </div>
+        <button type="button" onclick="setCurrentDateTime('df_date')" class="btn-secondary py-2 px-3 text-sm">⏰ ตอนนี้</button>
+      </div>
+
+      <div><label for="df_patient" class="block text-sm font-medium mb-1">ชื่อผู้ป่วย *</label>
+        <select id="df_patient" class="input-field" onchange="updateSymptom()" required>
+          <option value="">เลือกผู้ป่วยที่เข้ารับบริการวันนี้</option>
+          ${todayPatients.map(p=>`<option value="${p.__backendId}" data-symptom="${p.symptom_group||''}">${p.full_name} (${p.symptom_group||'ไม่ระบุอาการ'})</option>`).join('')}
+          <optgroup label="---"><option value="custom">✏️ กรอกชื่อเอง</option></optgroup>
+        </select>
+      </div>
+      <div id="customPatient" class="hidden"><label for="df_patient_custom" class="block text-sm font-medium mb-1">ชื่อผู้ป่วย</label><input id="df_patient_custom" class="input-field"></div>
+      <div>
+        <label for="df_symptom" class="block text-sm font-medium mb-1">🤒 กลุ่มอาการ *</label>
+        <select id="df_symptom" class="input-field" required>
+          <option value="">--- เลือกกลุ่มอาการ ---</option>
+          ${SYMPTOM_GROUPS.map(s=>`<option value="${s}">${s}</option>`).join('')}
+        </select>
+      </div>
+      <div><label for="df_med" class="block text-sm font-medium mb-1">ยา *</label>
+        <select id="df_med" class="input-field" required onchange="updateMedUnit()"><option value="">เลือกยา</option>${meds.filter(m=>(m.med_stock||0)>0).map(m=>`<option value="${m.__backendId}" data-name="${m.med_name}" data-stock="${m.med_stock||0}" data-unit="${m.med_unit||''}">${m.med_name} (คงเหลือ: ${m.med_stock||0} ${m.med_unit||''})</option>`).join('')}</select>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label for="df_qty" class="block text-sm font-medium mb-1">จำนวน *</label><input id="df_qty" type="number" min="1" class="input-field" value="1" required></div>
+        <div><label for="df_unit" class="block text-sm font-medium mb-1">หน่วย *</label>
+          <select id="df_unit" class="input-field" required>
+            <option value="">เลือกหน่วย</option>
+            ${medUnits.map(u=>`<option>${u}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div><label for="df_inst" class="block text-sm font-medium mb-1">วิธีใช้ยา</label><textarea id="df_inst" class="input-field" rows="2" placeholder="เช่น รับประทานครั้งละ 1 เม็ด หลังอาหาร 3 ครั้ง"></textarea></div>
+      <div class="flex gap-3 pt-2">
+        <button type="button" id="saveDispBtn" onclick="saveDisp()" class="btn-primary flex-1">จ่ายยา</button>
+        <button type="button" onclick="document.getElementById('dispModal').remove()" class="btn-secondary flex-1">ยกเลิก</button>
+      </div>
+    </form>
+  </div>`;
+  document.body.appendChild(modal);
+  
+  document.getElementById('df_patient')?.addEventListener('change',()=>{
+    const val=document.getElementById('df_patient').value;
+    if(val==='custom'){
+      document.getElementById('customPatient').classList.remove('hidden');
+      document.getElementById('df_symptom').value='';
+    }else{
+      document.getElementById('customPatient').classList.add('hidden');
+      if(val){
+        const opt=document.querySelector(`#df_patient option[value="${val}"]`);
+        document.getElementById('df_symptom').value=opt?.dataset.symptom||'';
+      }
+    }
+  });
+}
+
+function updateMedUnit() {
+  const medId = document.getElementById('df_med')?.value;
+  if(medId) {
+    const med = allData.find(d=>d.__backendId===medId);
+    if(med && med.med_unit) {
+      document.getElementById('df_unit').value = med.med_unit;
+    }
+  }
+}
+
+async function saveDisp(){
+  const patientId=document.getElementById('df_patient')?.value;
+  const patientCustom=document.getElementById('df_patient_custom')?.value;
+  const medId=document.getElementById('df_med')?.value;
+  const qty=parseInt(document.getElementById('df_qty')?.value)||0;
+  const unit=document.getElementById('df_unit')?.value;
+  const dispDateTime = document.getElementById('df_date')?.value;
+  
+  let patientName='';
+  if(patientId==='custom'){patientName=patientCustom;}
+  else if(patientId){const p=allData.find(d=>d.__backendId===patientId);patientName=p?.full_name||'';}
+  
+  if(!patientName||!medId||!qty||!unit){showToast('กรุณากรอกข้อมูลให้ครบ','error');return;}
+  
+  const med=allData.find(d=>d.__backendId===medId);
+  if(!med){showToast('ไม่พบยา','error');return;}
+  if((med.med_stock||0)<qty){showToast('สต็อกไม่เพียงพอ','error');return;}
+  if(allData.length>=999){showToast('ข้อมูลเต็ม','error');return;}
+
+  const btn=document.getElementById('saveDispBtn');btn.disabled=true;btn.textContent='กำลังบันทึก...';
+
+  // Deduct stock
+  const updatedMed={...med,med_stock:(med.med_stock||0)-qty};
+  const ur=await window.dataSdk.update(updatedMed);
+  if(!ur.isOk){showToast('ผิดพลาด','error');btn.disabled=false;btn.textContent='จ่ายยา';return;}
+
+  const symptom=document.getElementById('df_symptom')?.value||'';
+  const data={
+    record_type:'dispensing',patient_type:'',full_name:'',id_card:'',student_id:'',year:'',faculty:'',department:'',division:'',position:'',outsider_type:'',gender:'',weight:0,height:0,blood_group:'',religion:'',phone:'',treatment_rights:'',underlying_disease:'',drug_allergy:'',food_allergy:'',temperature:0,pr:0,bp_systolic:0,bp_diastolic:0,spo2:0,dtx:0,pain_score:0,symptom_group:'',diagnosis:'',details:'',staff_name:'',visit_date:'',
+    med_name:'',med_category:'',med_stock:0,med_unit:'',med_expiry:'',med_low_threshold:0,med_lot_no:'',med_storage_location:'',med_purchase_date:'',
+    rx_code:generateRX(),
+    rx_patient_name:patientName,
+    rx_med_name:med.med_name,
+    rx_quantity:qty,
+    rx_unit:unit,
+    rx_instructions:document.getElementById('df_inst')?.value||'',
+    rx_symptom:symptom,
+    rx_date:dispDateTime ? new Date(dispDateTime).toISOString() : new Date().toISOString(),
+    rx_time:dispDateTime ? dispDateTime.split('T')[1] : new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}),
+    setting_type:'',setting_name:'',setting_value:''
+  };
+  const r=await window.dataSdk.create(data);
+  if(r.isOk){showToast('จ่ายยาสำเร็จ');document.getElementById('dispModal')?.remove();}
+  else{showToast('ผิดพลาด','error');btn.disabled=false;btn.textContent='จ่ายยา';}
+}
+
+function printLabel(id){
+  const d=allData.find(r=>r.__backendId===id);if(!d)return;
+  const w=window.open('','_blank','width=500,height=400');
+  w.document.write(`<html><head><title>ฉลากยา</title><style>
+  body{font-family:sans-serif;padding:10px;background:#f5f5f5}
+  .label{background:white;padding:20px;border:2px solid #0e7490;border-radius:8px;margin:10px auto;max-width:400px;box-shadow:0 2px 4px rgba(0,0,0,0.1)}
+  .header{text-align:center;font-weight:bold;font-size:16px;border-bottom:2px solid #0e7490;padding-bottom:8px;margin-bottom:8px}
+  .clinic{font-size:12px;color:#666}
+  .rx{font-family:monospace;color:#0e7490;font-weight:bold;font-size:14px;margin:6px 0}
+  .patient{font-size:13px;font-weight:bold;margin:8px 0}
+  .med{background:#fff3cd;padding:8px;border-radius:4px;margin:8px 0;font-weight:bold;font-size:14px}
+  .qty{font-size:12px;color:#666;margin:4px 0}
+  .instruction{background:#fff3cd;padding:8px;border-radius:4px;margin:8px 0;font-size:12px;line-height:1.4}
+  .info{font-size:11px;color:#666;margin:6px 0}
+  .footer{border-top:2px dashed #999;margin-top:12px;padding-top:8px;text-align:center;font-size:10px}
+  .warning{color:#d32f2f;font-weight:bold;margin:6px 0}
+  </style></head><body>
+  <div class="label">
+    <div class="header">
+      <div class="clinic">🏥 ห้องพยาบาล มทร.พระนคร</div>
+    </div>
+    <div class="rx">📋 RX: ${d.rx_code}</div>
+    <div class="patient">👤 ผู้ป่วย: ${d.rx_patient_name}</div>
+    ${d.rx_symptom?`<div class="info">🤒 อาการ: ${d.rx_symptom}</div>`:''}
+    <div class="med">💊 ${d.rx_med_name}</div>
+    <div class="qty">📦 จำนวน: <strong>${d.rx_quantity} ${d.rx_unit||'หน่วย'}</strong></div>
+    ${d.rx_instructions?`<div class="instruction">📝 วิธีใช้: ${d.rx_instructions}</div>`:''}
+    <div class="info">📅 วันที่: ${formatDateTime(d.rx_date)}</div>
+    <div class="footer">
+      <div class="warning">⚠️ เก็บให้ห่างจากแสงแดด</div>
+      <div style="margin-top:8px">กรุณาใช้ตามวิธีการที่ระบุ</div>
+    </div>
+  </div>
+  <script>window.print();<\/script></body></html>`);
+}
+
+// ===== REFERRAL =====
+function renderReferral() {
+  const refs = getReferrals();
+  return `
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <input type="text" id="searchRef" class="input-field max-w-xs" placeholder="🔍 ค้นหาชื่อผู้ป่วย/โรงพยาบาล" oninput="filterReferrals()">
+    <button class="btn-primary flex items-center gap-1" onclick="openReferralForm()">
+      <i data-lucide="plus" style="width:16px;height:16px"></i> เพิ่มการนำส่ง
+    </button>
+  </div>
+  <div class="card overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead><tr class="bg-gray-50 text-left text-xs text-gray-500">
+        <th class="p-3">วันที่นำส่ง</th><th class="p-3">ผู้ป่วย</th><th class="p-3">โรงพยาบาล</th><th class="p-3">เหตุผล</th><th class="p-3">เจ้าหน้าที่</th><th class="p-3">สถานะ</th><th class="p-3 text-center">จัดการ</th>
+      </tr></thead>
+      <tbody id="refTableBody">
+        ${refs.length?refs.map(r=>{
+          const received = r.referral_received_time ? '✅ กลับแล้ว' : '⏳ กำลังนำส่ง';
+          return `<tr class="table-row border-t border-gray-100">
+            <td class="p-3 text-xs">${formatDateTime(r.referral_sent_time)}</td>
+            <td class="p-3 font-medium">${r.referral_patient_name||'-'}</td>
+            <td class="p-3">${r.referral_hospital||'-'}</td>
+            <td class="p-3 text-xs">${r.referral_reason||'-'}</td>
+            <td class="p-3 text-xs">${r.referral_staff_name||'-'}</td>
+            <td class="p-3"><span class="badge ${r.referral_received_time?'bg-green-100 text-green-600':'bg-yellow-100 text-yellow-600'}">${received}</span></td>
+            <td class="p-3 text-center">
+              <div class="flex items-center justify-center gap-1">
+                <button onclick="viewReferral('${r.__backendId}')" class="p-1 hover:bg-blue-50 rounded">👁️</button>
+                <button onclick="openReferralForm('${r.__backendId}')" class="p-1 hover:bg-yellow-50 rounded">📝</button>
+                <button onclick="confirmDeleteReferral('${r.__backendId}')" class="p-1 hover:bg-red-50 rounded">🗑️</button>
+                <button onclick="downloadReferralCSV('${r.__backendId}')" class="p-1 hover:bg-green-50 rounded">📥</button>
+              </div>
+            </td>
+          </tr>`}).join(''):`<tr><td colspan="7" class="p-8 text-center text-gray-400">ยังไม่มีข้อมูลการนำส่ง</td></tr>`}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function filterReferrals() {
+  const q = (document.getElementById('searchRef')?.value||'').toLowerCase();
+  const refs = getReferrals().filter(r=>
+    (r.referral_patient_name||'').toLowerCase().includes(q)||
+    (r.referral_hospital||'').toLowerCase().includes(q)
+  );
+  const tbody = document.getElementById('refTableBody');
+  if(!tbody) return;
+  if(!refs.length){tbody.innerHTML='<tr><td colspan="7" class="p-8 text-center text-gray-400">ไม่พบข้อมูล</td></tr>';return;}
+  tbody.innerHTML = refs.map(r=>{
+    const received = r.referral_received_time ? '✅ กลับแล้ว' : '⏳ กำลังนำส่ง';
+    return `<tr class="table-row border-t">
+      <td class="p-3 text-xs">${formatDateTime(r.referral_sent_time)}</td>
+      <td class="p-3 font-medium">${r.referral_patient_name||'-'}</td>
+      <td class="p-3">${r.referral_hospital||'-'}</td>
+      <td class="p-3 text-xs">${r.referral_reason||'-'}</td>
+      <td class="p-3 text-xs">${r.referral_staff_name||'-'}</td>
+      <td class="p-3"><span class="badge ${r.referral_received_time?'bg-green-100 text-green-600':'bg-yellow-100 text-yellow-600'}">${received}</span></td>
+      <td class="p-3 text-center">
+        <div class="flex items-center justify-center gap-1">
+          <button onclick="viewReferral('${r.__backendId}')" class="p-1">👁️</button>
+          <button onclick="openReferralForm('${r.__backendId}')" class="p-1">📝</button>
+          <button onclick="confirmDeleteReferral('${r.__backendId}')" class="p-1">🗑️</button>
+          <button onclick="downloadReferralCSV('${r.__backendId}')" class="p-1">📥</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openReferralForm(editId=null) {
+  const r = editId ? allData.find(d=>d.__backendId===editId) : null;
+  const isEdit = !!r;
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'referralModal';
+  modal.innerHTML = `
+  <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90%] overflow-auto mx-4 fade-in">
+    <div class="sticky top-0 bg-white border-b px-6 py-4 flex justify-between z-10">
+      <h2 class="font-bold text-lg">${isEdit?'แก้ไข':'เพิ่ม'}การนำส่ง</h2>
+      <button onclick="document.getElementById('referralModal').remove()" class="text-gray-400 text-2xl">&times;</button>
+    </div>
+    <form onsubmit="return false" class="p-6 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label for="rf_patient" class="block text-sm font-medium mb-1">ชื่อผู้ป่วย *</label>
+          <input id="rf_patient" class="input-field" required value="${r?.referral_patient_name||''}">
+        </div>
+        <div>
+          <label for="rf_hospital" class="block text-sm font-medium mb-1">โรงพยาบาล *</label>
+          <input id="rf_hospital" class="input-field" required value="${r?.referral_hospital||''}">
+        </div>
+      </div>
+
+      <div>
+        <label for="rf_reason" class="block text-sm font-medium mb-1">เหตุผลในการนำส่ง *</label>
+        <textarea id="rf_reason" class="input-field" rows="3" required>${r?.referral_reason||''}</textarea>
+      </div>
+
+      <div>
+        <label for="rf_staff" class="block text-sm font-medium mb-1">ชื่อเจ้าหน้าที่นำส่ง</label>
+        <input id="rf_staff" class="input-field" value="${r?.referral_staff_name||''}">
+      </div>
+
+      <hr class="my-4">
+      <h3 class="font-bold text-gray-700">⏰ เวลานำส่ง</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="flex gap-2">
+          <div class="flex-1">
+            <label for="rf_sent" class="block text-sm font-medium mb-1">วันเวลานำส่ง *</label>
+            <div class="flex gap-1">
+              <input id="rf_sent" type="datetime-local" class="input-field flex-1" required value="${r?.referral_sent_time?r.referral_sent_time.slice(0,16):''}">
+              <button type="button" onclick="setCurrentDateTime('rf_sent')" class="btn-secondary py-2 px-3 text-sm">⏰ ตอนนี้</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <div class="flex-1">
+            <label for="rf_received" class="block text-sm font-medium mb-1">วันเวลากลับถึง</label>
+            <div class="flex gap-1">
+              <input id="rf_received" type="datetime-local" class="input-field flex-1" value="${r?.referral_received_time?r.referral_received_time.slice(0,16):''}">
+              <button type="button" onclick="setCurrentDateTime('rf_received')" class="btn-secondary py-2 px-3 text-sm">⏰ ตอนนี้</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label for="rf_notes" class="block text-sm font-medium mb-1">หมายเหตุ</label>
+        <textarea id="rf_notes" class="input-field" rows="3">${r?.referral_notes||''}</textarea>
+      </div>
+
+      <hr class="my-4">
+      <h3 class="font-bold text-gray-700">🖊️ ลายเซ็นต์</h3>
+      <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 bg-gray-50">
+        <canvas id="signatureCanvas" width="400" height="150" style="border:1px solid #ddd;background:white;cursor:crosshair;display:block;margin:0 auto;"></canvas>
+        <div class="flex gap-2 mt-2">
+          <button type="button" onclick="clearSignature()" class="btn-secondary text-xs flex-1">ลบลายเซ็นต์</button>
+        </div>
+      </div>
+
+      <hr class="my-4">
+      <h3 class="font-bold text-gray-700">📷 แนบรูปภาพ</h3>
+      <div>
+        <label for="rf_image" class="block text-sm font-medium mb-1">เลือกรูปภาพ (หลักฐาน)</label>
+        <input id="rf_image" type="file" accept="image/*" class="input-field">
+        <p class="text-xs text-gray-400 mt-1">⚠️ หมายเหตุ: รูปภาพจะแสดง URL เท่านั้น ไม่สามารถจัดเก็บไฟล์ได้ในระบบนี้</p>
+      </div>
+
+      <div class="flex gap-3 pt-4">
+        <button type="button" id="saveRefBtn" onclick="saveReferral('${editId||''}')" class="btn-primary flex-1">${isEdit?'บันทึกการแก้ไข':'เพิ่มการนำส่ง'}</button>
+        <button type="button" onclick="document.getElementById('referralModal').remove()" class="btn-secondary flex-1">ยกเลิก</button>
+      </div>
+    </form>
+  </div>`;
+  document.body.appendChild(modal);
+  
+  // Init canvas signature
+  setTimeout(()=>{
+    const canvas = document.getElementById('signatureCanvas');
+    if(!canvas) return;
+    let isDrawing = false;
+    const ctx = canvas.getContext('2d');
+    
+    canvas.addEventListener('mousedown', ()=>{isDrawing=true;});
+    canvas.addEventListener('mouseup', ()=>{isDrawing=false;});
+    canvas.addEventListener('mousemove', (e)=>{
+      if(!isDrawing) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#000';
+      ctx.lineTo(x, y);
+      ctx.stroke();
+    });
+  }, 100);
+}
+
+function clearSignature() {
+  const canvas = document.getElementById('signatureCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+async function saveReferral(editId) {
+  const patient = document.getElementById('rf_patient')?.value;
+  const hospital = document.getElementById('rf_hospital')?.value;
+  const reason = document.getElementById('rf_reason')?.value;
+  if(!patient||!hospital||!reason){showToast('กรุณากรอกข้อมูลให้ครบ','error');return;}
+  
+  if(!editId && allData.length>=999){showToast('ข้อมูลเต็มแล้ว','error');return;}
+
+  const btn = document.getElementById('saveRefBtn');
+  btn.disabled = true;
+  btn.textContent = 'กำลังบันทึก...';
+
+  const sentTime = document.getElementById('rf_sent')?.value;
+  const receivedTime = document.getElementById('rf_received')?.value;
+
+  const data = {
+    record_type:'referral',patient_type:'',full_name:'',id_card:'',student_id:'',year:'',faculty:'',department:'',division:'',position:'',outsider_type:'',gender:'',weight:0,height:0,blood_group:'',religion:'',phone:'',treatment_rights:'',underlying_disease:'',drug_allergy:'',food_allergy:'',temperature:0,pr:0,bp_systolic:0,bp_diastolic:0,spo2:0,dtx:0,pain_score:0,symptom_group:'',diagnosis:'',details:'',staff_name:'',visit_date:'',
+    med_name:'',med_category:'',med_stock:0,med_unit:'',med_expiry:'',med_low_threshold:0,
+    rx_code:'',rx_patient_name:'',rx_med_name:'',rx_quantity:0,rx_instructions:'',rx_date:'',rx_symptom:'',rx_time:'',
+    setting_type:'',setting_name:'',setting_value:'',
+    referral_patient_name: patient,
+    referral_hospital: hospital,
+    referral_reason: reason,
+    referral_sent_time: sentTime ? new Date(sentTime).toISOString() : new Date().toISOString(),
+    referral_sent_date: sentTime ? new Date(sentTime).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+    referral_received_time: receivedTime ? new Date(receivedTime).toISOString() : '',
+    referral_received_date: receivedTime ? new Date(receivedTime).toISOString().split('T')[0] : '',
+    referral_staff_name: document.getElementById('rf_staff')?.value||'',
+    referral_notes: document.getElementById('rf_notes')?.value||''
+  };
+
+  let result;
+  if(editId) {
+    const existing = allData.find(d=>d.__backendId===editId);
+    result = await window.dataSdk.update({...existing,...data});
+  } else {
+    result = await window.dataSdk.create(data);
+  }
+
+  if(result.isOk) {
+    showToast(editId?'แก้ไขสำเร็จ':'เพิ่มการนำส่งสำเร็จ');
+    document.getElementById('referralModal')?.remove();
+  } else {
+    showToast('เกิดข้อผิดพลาด','error');
+    btn.disabled = false;
+    btn.textContent = editId?'บันทึกการแก้ไข':'เพิ่มการนำส่ง';
+  }
+}
+
+function viewReferral(id) {
+  const r = allData.find(d=>d.__backendId===id);
+  if(!r) return;
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'viewRefModal';
+  modal.innerHTML = `
+  <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90%] overflow-auto mx-4 fade-in">
+    <div class="flex justify-between items-center border-b px-6 py-4">
+      <h2 class="font-bold text-lg">👁️ รายละเอียดการนำส่ง</h2>
+      <button onclick="document.getElementById('viewRefModal').remove()" class="text-gray-400 text-2xl">&times;</button>
+    </div>
+    <div class="p-6 space-y-3 text-sm">
+      <div class="grid grid-cols-2 gap-3">
+        <p><strong>ผู้ป่วย:</strong> ${r.referral_patient_name||'-'}</p>
+        <p><strong>โรงพยาบาล:</strong> ${r.referral_hospital||'-'}</p>
+        <p><strong>เจ้าหน้าที่:</strong> ${r.referral_staff_name||'-'}</p>
+        <p><strong>นำส่งเมื่อ:</strong> ${formatDateTime(r.referral_sent_time)}</p>
+        ${r.referral_received_time?`<p><strong>กลับถึงเมื่อ:</strong> ${formatDateTime(r.referral_received_time)}</p>`:``}
+      </div>
+      <hr>
+      <p><strong>เหตุผล:</strong> ${r.referral_reason||'-'}</p>
+      ${r.referral_notes?`<p><strong>หมายเหตุ:</strong> ${r.referral_notes}</p>`:''}
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+function confirmDeleteReferral(id) {
+  const r = allData.find(d=>d.__backendId===id);
+  if(!r) return;
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'delRefModal';
+  modal.innerHTML = `
+  <div class="bg-white rounded-2xl p-6 max-w-sm mx-4 fade-in text-center">
+    <p class="text-4xl mb-3">⚠️</p>
+    <h3 class="font-bold text-lg mb-2">ยืนยันการลบ</h3>
+    <p class="text-sm text-gray-600 mb-3">ต้องการลบการนำส่ง <strong>"${r.referral_patient_name}"</strong> หรือไม่?</p>
+    <p class="text-xs text-orange-600 bg-orange-50 p-2 rounded mb-4">💾 ข้อมูลได้ถูกสำรองไว้แล้ว</p>
+    <div class="flex gap-3">
+      <button id="delRefConfBtn" onclick="deleteReferral('${id}')" class="btn-danger flex-1">ลบ</button>
+      <button onclick="document.getElementById('delRefModal').remove()" class="btn-secondary flex-1">ยกเลิก</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+async function deleteReferral(id) {
+  const r = allData.find(d=>d.__backendId===id);
+  if(!r) return;
+  const btn = document.getElementById('delRefConfBtn');
+  if(btn){btn.disabled=true;btn.textContent='...';}
+  const result = await window.dataSdk.delete(r);
+  if(result.isOk) {
+    showToast('ลบสำเร็จ');
+    document.getElementById('delRefModal')?.remove();
+  } else {
+    showToast('เกิดข้อผิดพลาด','error');
+    if(btn){btn.disabled=false;btn.textContent='ลบ';}
+  }
+}
+
+function downloadReferralCSV(id) {
+  const r = allData.find(d=>d.__backendId===id);
+  if(!r) return;
+  const csv = `ระบบจัดการห้องพยาบาล มทร.พระนคร - รายงานการนำส่ง
+ผู้ป่วย,"${r.referral_patient_name}"
+โรงพยาบาล,"${r.referral_hospital}"
+เจ้าหน้าที่,"${r.referral_staff_name||'-'}"
+วันเวลานำส่ง,"${formatDateTime(r.referral_sent_time)}"
+วันเวลากลับถึง,"${r.referral_received_time?formatDateTime(r.referral_received_time):'-'}"
+เหตุผล,"${r.referral_reason||'-'}"
+หมายเหตุ,"${r.referral_notes||'-'}"`;
+  
+  const blob = new Blob([csv], {type:'text/plain;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `referral_${r.referral_patient_name}_${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('ดาวน์โหลดสำเร็จ');
+}
+
+// ===== FOLLOW-UP =====
+const FOLLOWUP_TYPES = ['ติดตามแผล','ล้างตา','วัดความดัน','ตรวจเบาหวาน','การบาดเจ็บจากการเล่นกีฬา','ติดตามอาการ','อื่นๆ'];
+const FOLLOWUP_STATUSES = ['รอ','ดำเนินการแล้ว','ยกเลิก'];
+
+function renderFollowup() {
+  const followups = getFollowups();
+  const now = new Date();
+  const pending = followups.filter(f=>f.followup_status === 'รอ');
+  const due = pending.filter(f=>{
+    const apptDate = new Date(f.followup_appointment_date);
+    const daysUntil = (apptDate - now)/(1000*60*60*24);
+    return daysUntil <= 3 && daysUntil >= 0;
+  });
+  
+  return `
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+    <div class="stat-card" style="background:linear-gradient(135deg,#0e7490,#06b6d4)">
+      <p class="text-xs opacity-80">ทั้งหมด</p>
+      <p class="text-3xl font-bold mt-1">${followups.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)">
+      <p class="text-xs opacity-80">⏰ รอดำเนินการ</p>
+      <p class="text-3xl font-bold mt-1">${pending.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#ef4444,#f87171)">
+      <p class="text-xs opacity-80">🔴 ครบกำหนด (3 วัน)</p>
+      <p class="text-3xl font-bold mt-1">${due.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#10b981,#34d399)">
+      <p class="text-xs opacity-80">✅ ดำเนินการแล้ว</p>
+      <p class="text-3xl font-bold mt-1">${followups.filter(f=>f.followup_status==='ดำเนินการแล้ว').length}</p>
+    </div>
+  </div>
+
+  ${due.length?`
+  <div class="card p-4 mb-6 border-l-4 border-red-400 bg-red-50">
+    <h3 class="font-bold text-red-600 mb-2">🔴 ครบกำหนดใกล้เข้ามา</h3>
+    ${due.slice(0,5).map(f=>{
+      const daysLeft = Math.ceil((new Date(f.followup_appointment_date)-now)/(1000*60*60*24));
+      return `<p class="text-sm text-red-600 mt-1">📅 ${f.followup_patient_name} - ${f.followup_type} (เหลือ ${daysLeft} วัน)</p>`;
+    }).join('')}
+    ${due.length>5?`<p class="text-sm text-red-600 mt-1">... และอีก ${due.length-5} รายการ</p>`:''}
+  </div>`:''}
+
+  <div class="flex flex-wrap items-center gap-3 mb-4">
+    <input type="text" id="searchFollowup" class="input-field max-w-xs" placeholder="🔍 ค้นหาชื่อผู้ป่วย" oninput="filterFollowups()">
+    <button class="btn-primary flex items-center gap-1" onclick="openFollowupForm()">
+      <i data-lucide="plus" style="width:16px;height:16px"></i> ➕ เพิ่มการติดตาม
+    </button>
+  </div>
+  <div class="card overflow-x-auto">
+    <table class="w-full text-sm">
+      <thead><tr class="bg-gray-50 text-left text-xs text-gray-500">
+        <th class="p-3">ประเภท</th><th class="p-3">ชื่อผู้ป่วย</th><th class="p-3">วันนัด</th><th class="p-3">สถานะ</th><th class="p-3">เจ้าหน้าที่</th><th class="p-3">หมายเหตุ</th><th class="p-3 text-center">จัดการ</th>
+      </tr></thead>
+      <tbody id="followupTableBody">
+        ${followups.length?followups.map(f=>{
+          const apptDate = new Date(f.followup_appointment_date);
+          const daysUntil = (apptDate - now)/(1000*60*60*24);
+          const statusColor = f.followup_status === 'ดำเนินการแล้ว' ? 'bg-green-100 text-green-600' : f.followup_status === 'ยกเลิก' ? 'bg-gray-100 text-gray-600' : (daysUntil <= 3 && daysUntil >= 0) ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-600';
+          return `<tr class="table-row border-t border-gray-100">
+            <td class="p-3 text-xs"><span class="badge bg-blue-100 text-blue-700">${f.followup_type||'-'}</span></td>
+            <td class="p-3 font-medium">${f.followup_patient_name||'-'}</td>
+            <td class="p-3 text-sm">${formatDate(f.followup_appointment_date)} ${daysUntil>=0&&daysUntil<=3?'<span style="color:#ef4444;font-weight:bold">⏰ '+Math.ceil(daysUntil)+'d</span>':''}</td>
+            <td class="p-3"><span class="badge ${statusColor}">${f.followup_status||'-'}</span></td>
+            <td class="p-3 text-xs">${f.followup_staff_name||'-'}</td>
+            <td class="p-3 text-xs truncate">${f.followup_notes||'-'}</td>
+            <td class="p-3 text-center">
+              <div class="flex items-center justify-center gap-1">
+                <button onclick="viewFollowup('${f.__backendId}')" class="p-1 hover:bg-blue-50 rounded" title="ดู">👁️</button>
+                <button onclick="openFollowupForm('${f.__backendId}')" class="p-1 hover:bg-yellow-50 rounded" title="แก้ไข">📝</button>
+                <button onclick="confirmDeleteFollowup('${f.__backendId}')" class="p-1 hover:bg-red-50 rounded" title="ลบ">🗑️</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join(''):`<tr><td colspan="7" class="p-8 text-center text-gray-400">ยังไม่มีข้อมูลการติดตาม</td></tr>`}
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function filterFollowups() {
+  const q = (document.getElementById('searchFollowup')?.value||'').toLowerCase();
+  const followups = getFollowups().filter(f=>
+    (f.followup_patient_name||'').toLowerCase().includes(q)||
+    (f.followup_type||'').toLowerCase().includes(q)
+  );
+  const tbody = document.getElementById('followupTableBody');
+  if(!tbody) return;
+  const now = new Date();
+  if(!followups.length){tbody.innerHTML='<tr><td colspan="7" class="p-8 text-center text-gray-400">ไม่พบข้อมูล</td></tr>';return;}
+  tbody.innerHTML = followups.map(f=>{
+    const apptDate = new Date(f.followup_appointment_date);
+    const daysUntil = (apptDate - now)/(1000*60*60*24);
+    const statusColor = f.followup_status === 'ดำเนินการแล้ว' ? 'bg-green-100 text-green-600' : f.followup_status === 'ยกเลิก' ? 'bg-gray-100 text-gray-600' : (daysUntil <= 3 && daysUntil >= 0) ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-600';
+    return `<tr class="table-row border-t"><td class="p-3 text-xs"><span class="badge bg-blue-100 text-blue-700">${f.followup_type||'-'}</span></td><td class="p-3 font-medium">${f.followup_patient_name||'-'}</td><td class="p-3 text-sm">${formatDate(f.followup_appointment_date)} ${daysUntil>=0&&daysUntil<=3?'<span style="color:#ef4444;font-weight:bold">⏰ '+Math.ceil(daysUntil)+'d</span>':''}</td><td class="p-3"><span class="badge ${statusColor}">${f.followup_status||'-'}</span></td><td class="p-3 text-xs">${f.followup_staff_name||'-'}</td><td class="p-3 text-xs truncate">${f.followup_notes||'-'}</td><td class="p-3 text-center"><div class="flex items-center justify-center gap-1"><button onclick="viewFollowup('${f.__backendId}')" class="p-1">👁️</button><button onclick="openFollowupForm('${f.__backendId}')" class="p-1">📝</button><button onclick="confirmDeleteFollowup('${f.__backendId}')" class="p-1">🗑️</button></div></td></tr>`;
+  }).join('');
+}
+
+function openFollowupForm(editId=null) {
+  const f = editId ? allData.find(d=>d.__backendId===editId) : null;
+  const isEdit = !!f;
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'followupModal';
+  modal.innerHTML = `
+  <div class="bg-white rounded-2xl w-full max-w-lg max-h-[90%] overflow-auto mx-4 fade-in">
+    <div class="sticky top-0 bg-white border-b px-6 py-4 flex justify-between z-10">
+      <h2 class="font-bold text-lg">${isEdit?'แก้ไข':'เพิ่ม'}การติดตาม</h2>
+      <button onclick="document.getElementById('followupModal').remove()" class="text-gray-400 text-2xl">&times;</button>
+    </div>
+    <form onsubmit="return false" class="p-6 space-y-4">
+      <div>
+        <label for="ff_type" class="block text-sm font-medium mb-1">ประเภทการติดตาม *</label>
+        <select id="ff_type" class="input-field" required>
+          <option value="">--- เลือกประเภท ---</option>
+          ${FOLLOWUP_TYPES.map(t=>`<option ${f?.followup_type===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label for="ff_patient" class="block text-sm font-medium mb-1">ชื่อผู้ป่วย *</label>
+        <input id="ff_patient" class="input-field" required value="${f?.followup_patient_name||''}">
+      </div>
+      <div class="flex gap-2 items-end">
+        <div class="flex-1">
+          <label for="ff_date" class="block text-sm font-medium mb-1">วันที่นัดติดตาม *</label>
+          <input id="ff_date" type="date" class="input-field" required value="${f?.followup_appointment_date?f.followup_appointment_date.split('T')[0]:''}">
+        </div>
+        <button type="button" onclick="setTodayDate('ff_date')" class="btn-secondary py-2 px-3 text-sm">📅 วันนี้</button>
+      </div>
+      <div>
+        <label for="ff_time" class="block text-sm font-medium mb-1">เวลานัด</label>
+        <input id="ff_time" type="time" class="input-field" value="${f?.followup_appointment_time||''}">
+      </div>
+      <div>
+        <label for="ff_status" class="block text-sm font-medium mb-1">สถานะ *</label>
+        <select id="ff_status" class="input-field" required>
+          <option value="">--- เลือกสถานะ ---</option>
+          ${FOLLOWUP_STATUSES.map(s=>`<option ${f?.followup_status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label for="ff_staff" class="block text-sm font-medium mb-1">ชื่อเจ้าหน้าที่</label>
+        <input id="ff_staff" class="input-field" value="${f?.followup_staff_name||''}">
+      </div>
+      <div>
+        <label for="ff_notes" class="block text-sm font-medium mb-1">หมายเหตุ</label>
+        <textarea id="ff_notes" class="input-field" rows="2">${f?.followup_notes||''}</textarea>
+      </div>
+
+      <hr class="my-4">
+      <h3 class="font-bold text-gray-700 mb-3">📷 แนบรูปภาพ</h3>
+      <div>
+        <label for="ff_image" class="block text-sm font-medium mb-2">เลือกรูปภาพ (แสดงอาการ/แผล)</label>
+        <input id="ff_image" type="file" accept="image/*" class="input-field mb-2">
+        <div id="ff_preview" class="w-full bg-gray-50 border-2 border-dashed border-gray-300 rounded-lg p-3 text-center">
+          <p class="text-xs text-gray-400">📷 ยังไม่มีรูปภาพ</p>
+        </div>
+        <p class="text-xs text-gray-400 mt-2">💾 ระบบจะเก็บรูปเป็น Base64</p>
+      </div>
+
+      <div class="flex gap-3 pt-4">
+        <button type="button" id="saveFollowupBtn" onclick="saveFollowup('${editId||''}')" class="btn-primary flex-1">${isEdit?'บันทึกการแก้ไข':'เพิ่มการติดตาม'}</button>
+        <button type="button" onclick="document.getElementById('followupModal').remove()" class="btn-secondary flex-1">ยกเลิก</button>
+      </div>
+    </form>
+  </div>`;
+  document.body.appendChild(modal);
+
+  // Image preview handler
+  const imageInput = document.getElementById('ff_image');
+  if(imageInput) {
+    imageInput.addEventListener('change', function(e) {
+      const file = e.target.files?.[0];
+      if(!file) return;
+      
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const preview = document.getElementById('ff_preview');
+        if(preview) {
+          preview.innerHTML = `
+            <img src="${event.target.result}" style="max-width:100%;max-height:150px;border-radius:6px;margin:0 auto;">
+            <p class="text-xs text-green-600 mt-2">✅ เลือก: ${file.name}</p>
+          `;
+          imageInput.dataset.base64 = event.target.result;
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+    
+    // Load existing image if edit mode
+    if(f?.followup_appointment_date && f.followup_notes && f.followup_notes.includes('data:image')) {
+      const imageMatch = f.followup_notes.match(/(data:image[^|]+)/);
+      if(imageMatch) {
+        document.getElementById('ff_preview').innerHTML = `
+          <img src="${imageMatch[1]}" style="max-width:100%;max-height:150px;border-radius:6px;margin:0 auto;">
+          <p class="text-xs text-blue-600 mt-2">📷 รูปภาพจากการบันทึกก่อนหน้า</p>
+        `;
+      }
+    }
+  }
+}
+
+async function saveFollowup(editId) {
+  const type = document.getElementById('ff_type')?.value;
+  const patient = document.getElementById('ff_patient')?.value;
+  const date = document.getElementById('ff_date')?.value;
+  const time = document.getElementById('ff_time')?.value;
+  const status = document.getElementById('ff_status')?.value;
+  
+  if(!type||!patient||!date||!status){showToast('กรุณากรอกข้อมูลให้ครบ','error');return;}
+  if(!editId && allData.length>=999){showToast('ข้อมูลเต็มแล้ว','error');return;}
+
+  const btn = document.getElementById('saveFollowupBtn');
+  btn.disabled = true;
+  btn.textContent = 'กำลังบันทึก...';
+
+  // Combine date and time for appointment
+  const appointmentDateTime = time ? new Date(date + 'T' + time).toISOString() : new Date(date).toISOString();
+  
+  // Get image if selected
+  const imageInput = document.getElementById('ff_image');
+  let imageBase64 = imageInput?.dataset.base64 || '';
+  let notesWithImage = document.getElementById('ff_notes')?.value || '';
+  
+  if(imageBase64) {
+    notesWithImage = (notesWithImage ? notesWithImage + '|IMAGE|' : '|IMAGE|') + imageBase64;
+  }
+
+  const data = {
+    record_type:'followup',patient_type:'',full_name:'',id_card:'',student_id:'',year:'',faculty:'',department:'',division:'',position:'',outsider_type:'',gender:'',weight:0,height:0,blood_group:'',religion:'',phone:'',treatment_rights:'',underlying_disease:'',drug_allergy:'',food_allergy:'',temperature:0,pr:0,bp_systolic:0,bp_diastolic:0,spo2:0,dtx:0,pain_score:0,symptom_group:'',diagnosis:'',details:'',staff_name:'',visit_date:'',
+    med_name:'',med_category:'',med_stock:0,med_unit:'',med_expiry:'',med_low_threshold:0,
+    rx_code:'',rx_patient_name:'',rx_med_name:'',rx_quantity:0,rx_instructions:'',rx_date:'',rx_symptom:'',rx_time:'',
+    setting_type:'',setting_name:'',setting_value:'',
+    referral_patient_name:'',referral_hospital:'',referral_reason:'',referral_sent_time:'',referral_sent_date:'',referral_received_time:'',referral_received_date:'',referral_staff_name:'',referral_notes:'',
+    followup_type: type,
+    followup_patient_name: patient,
+    followup_appointment_date: appointmentDateTime,
+    followup_appointment_time: time||'',
+    followup_status: status,
+    followup_staff_name: document.getElementById('ff_staff')?.value||'',
+    followup_notes: notesWithImage,
+    followup_created_date: new Date().toISOString()
+  };
+
+  let result;
+  if(editId) {
+    const existing = allData.find(d=>d.__backendId===editId);
+    result = await window.dataSdk.update({...existing,...data});
+  } else {
+    result = await window.dataSdk.create(data);
+  }
+
+  if(result.isOk) {
+    showToast(editId?'แก้ไขสำเร็จ':'เพิ่มการติดตามสำเร็จ');
+    document.getElementById('followupModal')?.remove();
+  } else {
+    showToast('เกิดข้อผิดพลาด','error');
+    btn.disabled = false;
+    btn.textContent = editId?'บันทึกการแก้ไข':'เพิ่มการติดตาม';
+  }
+}
+
+function viewFollowup(id) {
+  const f = allData.find(d=>d.__backendId===id);
+  if(!f) return;
+  
+  // Extract image from notes if present
+  let imageBase64 = '';
+  let notesOnly = f.followup_notes || '';
+  if(f.followup_notes && f.followup_notes.includes('|IMAGE|')) {
+    const parts = f.followup_notes.split('|IMAGE|');
+    notesOnly = parts[0];
+    imageBase64 = parts[1];
+  }
+  
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'viewFollowupModal';
+  modal.innerHTML = `
+  <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90%] overflow-auto mx-4 fade-in">
+    <div class="flex justify-between items-center border-b px-6 py-4">
+      <h2 class="font-bold text-lg">👁️ รายละเอียดการติดตาม</h2>
+      <button onclick="document.getElementById('viewFollowupModal').remove()" class="text-gray-400 text-2xl">&times;</button>
+    </div>
+    <div class="p-6 space-y-3 text-sm">
+      <div class="grid grid-cols-2 gap-3">
+        <p><strong>ประเภท:</strong> ${f.followup_type||'-'}</p>
+        <p><strong>สถานะ:</strong> ${f.followup_status||'-'}</p>
+        <p><strong>ชื่อผู้ป่วย:</strong> ${f.followup_patient_name||'-'}</p>
+        <p><strong>วันนัด:</strong> ${formatDate(f.followup_appointment_date)}</p>
+        <p><strong>เวลานัด:</strong> ${f.followup_appointment_time||'-'}</p>
+        <p><strong>เจ้าหน้าที่:</strong> ${f.followup_staff_name||'-'}</p>
+      </div>
+      <hr>
+      ${notesOnly?`<p><strong>หมายเหตุ:</strong> ${notesOnly}</p>`:''}
+      ${imageBase64?`
+      <div>
+        <p class="font-bold mb-2">📷 รูปภาพแนบ:</p>
+        <img src="${imageBase64}" style="max-width:100%;max-height:300px;border-radius:8px;border:1px solid #e0e0e0;">
+      </div>`:''}
+      <hr>
+      <p class="text-xs text-gray-400"><strong>สร้างเมื่อ:</strong> ${formatDateTime(f.followup_created_date)}</p>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+function confirmDeleteFollowup(id) {
+  const f = allData.find(d=>d.__backendId===id);
+  if(!f) return;
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay';
+  modal.id = 'delFollowupModal';
+  modal.innerHTML = `
+  <div class="bg-white rounded-2xl p-6 max-w-sm mx-4 fade-in text-center">
+    <p class="text-4xl mb-3">⚠️</p>
+    <h3 class="font-bold text-lg mb-2">ยืนยันการลบ</h3>
+    <p class="text-sm text-gray-600 mb-3">ต้องการลบการติดตาม <strong>"${f.followup_patient_name}"</strong> หรือไม่?</p>
+    <p class="text-xs text-orange-600 bg-orange-50 p-2 rounded mb-4">💾 ข้อมูลได้ถูกสำรองไว้แล้ว</p>
+    <div class="flex gap-3">
+      <button id="delFollowupConfBtn" onclick="deleteFollowup('${id}')" class="btn-danger flex-1">ลบ</button>
+      <button onclick="document.getElementById('delFollowupModal').remove()" class="btn-secondary flex-1">ยกเลิก</button>
+    </div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+async function deleteFollowup(id) {
+  const f = allData.find(d=>d.__backendId===id);
+  if(!f) return;
+  const btn = document.getElementById('delFollowupConfBtn');
+  if(btn){btn.disabled=true;btn.textContent='...';}
+  const result = await window.dataSdk.delete(f);
+  if(result.isOk) {
+    showToast('ลบสำเร็จ');
+    document.getElementById('delFollowupModal')?.remove();
+  } else {
+    showToast('เกิดข้อผิดพลาด','error');
+    if(btn){btn.disabled=false;btn.textContent='ลบ';}
+  }
+}
+
+// ===== REPORTS =====
+function renderReports(){
+  const patients=getAllPatients();
+  const disps=getDispensings();
+  const meds=getMedicines();
+
+  // Tab system
+  return `
+  <div class="mb-6">
+    <div class="flex flex-wrap gap-2 border-b border-gray-200">
+      <button onclick="switchReportTab('medicine')" class="reportTab active px-4 py-3 text-sm font-medium border-b-2 border-primary text-primary" data-tab="medicine">💊 สถิติการใช้ยา</button>
+      <button onclick="switchReportTab('patients')" class="reportTab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-800" data-tab="patients">👥 ผู้เข้ารับบริการ</button>
+      <button onclick="switchReportTab('faculty')" class="reportTab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-800" data-tab="faculty">🎓 คณะ/สาขา</button>
+      <button onclick="switchReportTab('summary')" class="reportTab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-800" data-tab="summary">📊 สรุปทั่วไป</button>
+      <button onclick="switchReportTab('export')" class="reportTab px-4 py-3 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-800" data-tab="export">📥 ส่งออกข้อมูล</button>
+    </div>
+  </div>
+
+  <!-- MEDICINE REPORT -->
+  <div id="medicineReport" class="reportContent">
+    ${renderMedicineReport(disps, meds, patients)}
+  </div>
+
+  <!-- PATIENTS REPORT -->
+  <div id="patientsReport" class="reportContent hidden">
+    ${renderPatientsReport(patients)}
+  </div>
+
+  <!-- FACULTY REPORT -->
+  <div id="facultyReport" class="reportContent hidden">
+    ${renderFacultyReport(patients)}
+  </div>
+
+  <!-- SUMMARY REPORT -->
+  <div id="summaryReport" class="reportContent hidden">
+    ${renderSummaryReport(patients, disps, meds)}
+  </div>
+
+  <!-- EXPORT REPORT -->
+  <div id="exportReport" class="reportContent hidden">
+    ${renderExportReport(patients, disps, meds)}
+  </div>
+
+  <style>
+  .reportTab.active { border-bottom-color: #0e7490; color: #0e7490; }
+  .reportContent.hidden { display: none; }
+  </style>`;
+}
+
+function switchReportTab(tab) {
+  document.querySelectorAll('.reportTab').forEach(t=>t.classList.remove('active','border-primary','text-primary'));
+  document.querySelectorAll('.reportContent').forEach(c=>c.classList.add('hidden'));
+  document.querySelector(`[data-tab="${tab}"]`).classList.add('active','border-primary','text-primary');
+  document.getElementById(tab+'Report').classList.remove('hidden');
+}
+
+function renderMedicineReport(disps, meds, patients) {
+  const medCount={};
+  const medQty={};
+  disps.forEach(d=>{
+    if(d.rx_med_name){
+      medCount[d.rx_med_name]=(medCount[d.rx_med_name]||0)+1;
+      medQty[d.rx_med_name]=(medQty[d.rx_med_name]||0)+(d.rx_quantity||0);
+    }
+  });
+  const topMeds=Object.entries(medQty).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  
+  // Category breakdown
+  const catCount={};
+  meds.forEach(m=>{if(m.med_category)catCount[m.med_category]=(catCount[m.med_category]||0)+(m.med_stock||0);});
+  const totalStock=meds.reduce((s,m)=>s+(m.med_stock||0),0);
+  
+  const maxQty=topMeds[0]?topMeds[0][1]:1;
+  
+  return `
+  <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
+    <div class="stat-card" style="background:linear-gradient(135deg,#0e7490,#06b6d4)">
+      <p class="text-xs opacity-80">ยาทั้งหมด</p>
+      <p class="text-3xl font-bold mt-1">${meds.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa)">
+      <p class="text-xs opacity-80">รายการจ่ายทั้งหมด</p>
+      <p class="text-3xl font-bold mt-1">${disps.length}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#10b981,#34d399)">
+      <p class="text-xs opacity-80">ยาที่จ่ายไปรวม</p>
+      <p class="text-3xl font-bold mt-1">${disps.reduce((s,d)=>s+(d.rx_quantity||0),0)}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)">
+      <p class="text-xs opacity-80">สต็อกรวม</p>
+      <p class="text-3xl font-bold mt-1">${totalStock}</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Top 15 Medicines -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">💊 Top 15 ยาที่ใช้มากที่สุด</h3>
+      <div class="space-y-3">
+        ${topMeds.length?topMeds.map(([name,qty],i)=>{
+          const pct=(qty/maxQty)*100;
+          return `<div>
+            <div class="flex justify-between text-sm mb-1"><span>${i+1}. ${name}</span><span class="font-bold">${qty}</span></div>
+            <div class="w-full bg-gray-100 rounded-full h-2"><div class="h-2 rounded-full" style="width:${pct}%;background:${['#0e7490','#8b5cf6','#f59e0b','#10b981','#ef4444','#06b6d4','#ec4899','#6366f1','#14b8a6','#d97706','#059669','#7c3aed','#db2777','#f97316','#0891b2'][i%15]}"></div></div>
+          </div>`;
+        }).join(''):'<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>'}
+      </div>
+      <button onclick="downloadMedicineReport()" class="btn-secondary text-xs w-full mt-4">📥 ดาวน์โหลด CSV</button>
+    </div>
+
+    <!-- Category Breakdown -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">📊 จำแนกตามหมวดหมู่ (สต็อก)</h3>
+      <div class="space-y-3">
+        ${Object.entries(catCount).length?Object.entries(catCount).sort((a,b)=>b[1]-a[1]).map(([cat,qty],i)=>{
+          const pct=(qty/totalStock)*100;
+          return `<div>
+            <div class="flex justify-between text-sm mb-1"><span>${cat}</span><span class="font-bold">${qty} (${pct.toFixed(1)}%)</span></div>
+            <div class="w-full bg-gray-100 rounded-full h-2"><div class="h-2 rounded-full" style="width:${pct}%;background:${['#0e7490','#8b5cf6','#f59e0b','#10b981','#ef4444'][i%5]}"></div></div>
+          </div>`;
+        }).join(''):'<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>'}
+      </div>
+      <p class="text-xs text-gray-400 mt-4">📅 อัปเดท: ${formatDateTime(new Date().toISOString())}</p>
+    </div>
+  </div>`;
+}
+
+function renderPatientsReport(patients) {
+  const students=patients.filter(p=>p.patient_type==='student').length;
+  const staff=patients.filter(p=>p.patient_type==='staff').length;
+  const outsiders=patients.filter(p=>p.patient_type==='outsider').length;
+  const total=patients.length;
+  
+  // Gender breakdown
+  const genderCount={};
+  patients.forEach(p=>{if(p.gender)genderCount[p.gender]=(genderCount[p.gender]||0)+1;});
+  
+  // Age groups (estimate from birth year if available)
+  const ageCount={'<20':0,'20-25':0,'26-30':0,'31-40':0,'>40':0};
+  
+  return `
+  <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
+    <div class="stat-card" style="background:linear-gradient(135deg,#0e7490,#06b6d4)">
+      <p class="text-xs opacity-80">ทั้งหมด</p>
+      <p class="text-3xl font-bold mt-1">${total}</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#8b5cf6,#a78bfa)">
+      <p class="text-xs opacity-80">🎓 นักศึกษา</p>
+      <p class="text-3xl font-bold mt-1">${students}</p>
+      <p class="text-xs opacity-70">${total?((students/total)*100).toFixed(1):'0'}%</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#f59e0b,#fbbf24)">
+      <p class="text-xs opacity-80">💼 บุคลากร</p>
+      <p class="text-3xl font-bold mt-1">${staff}</p>
+      <p class="text-xs opacity-70">${total?((staff/total)*100).toFixed(1):'0'}%</p>
+    </div>
+    <div class="stat-card" style="background:linear-gradient(135deg,#10b981,#34d399)">
+      <p class="text-xs opacity-80">👥 ผู้ป่วยนอก</p>
+      <p class="text-3xl font-bold mt-1">${outsiders}</p>
+      <p class="text-xs opacity-70">${total?((outsiders/total)*100).toFixed(1):'0'}%</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Pie Chart (Text) -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">🎯 สัดส่วนผู้เข้ารับบริการ</h3>
+      <div class="space-y-3">
+        <div class="flex items-center gap-3">
+          <div class="w-4 h-4 rounded-full" style="background:#8b5cf6"></div>
+          <div class="flex-1">
+            <div class="flex justify-between text-sm"><span>🎓 นักศึกษา</span><span>${students} (${total?((students/total)*100).toFixed(1):'0'}%)</span></div>
+            <div class="w-full bg-gray-100 rounded-full h-2"><div class="h-2 rounded-full" style="width:${total?((students/total)*100):0}%;background:#8b5cf6"></div></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-4 h-4 rounded-full" style="background:#f59e0b"></div>
+          <div class="flex-1">
+            <div class="flex justify-between text-sm"><span>💼 บุคลากร</span><span>${staff} (${total?((staff/total)*100).toFixed(1):'0'}%)</span></div>
+            <div class="w-full bg-gray-100 rounded-full h-2"><div class="h-2 rounded-full" style="width:${total?((staff/total)*100):0}%;background:#f59e0b"></div></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="w-4 h-4 rounded-full" style="background:#10b981"></div>
+          <div class="flex-1">
+            <div class="flex justify-between text-sm"><span>👥 ผู้ป่วยนอก</span><span>${outsiders} (${total?((outsiders/total)*100).toFixed(1):'0'}%)</span></div>
+            <div class="w-full bg-gray-100 rounded-full h-2"><div class="h-2 rounded-full" style="width:${total?((outsiders/total)*100):0}%;background:#10b981"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Gender Distribution -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">⚧️ จำแนกตามเพศ</h3>
+      <div class="space-y-3">
+        ${Object.entries(genderCount).length?Object.entries(genderCount).map(([gender,count])=>{
+          const pct=(count/total)*100;
+          return `<div>
+            <div class="flex justify-between text-sm mb-1"><span>${gender}</span><span class="font-bold">${count} (${pct.toFixed(1)}%)</span></div>
+            <div class="w-full bg-gray-100 rounded-full h-2"><div class="h-2 rounded-full" style="width:${pct}%;background:${gender==='ชาย'?'#3b82f6':gender==='หญิง'?'#ec4899':'#6b7280'}"></div></div>
+          </div>`;
+        }).join(''):`<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderFacultyReport(patients) {
+  // Top faculties
+  const facCount={};
+  patients.forEach(p=>{if(p.faculty)facCount[p.faculty]=(facCount[p.faculty]||0)+1;});
+  const topFac=Object.entries(facCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  
+  // Top departments
+  const depCount={};
+  patients.forEach(p=>{if(p.department)depCount[p.department]=(depCount[p.department]||0)+1;});
+  const topDep=Object.entries(depCount).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  
+  const maxFac=topFac[0]?topFac[0][1]:1;
+  const maxDep=topDep[0]?topDep[0][1]:1;
+  
+  return `
+  <div class="card p-5 mb-6">
+    <h3 class="font-bold text-gray-700 mb-4">🎓 Top 10 คณะที่ใช้บริการมากที่สุด</h3>
+    <div class="space-y-4">
+      ${topFac.length?topFac.map(([fac,count],i)=>{
+        const pct=(count/maxFac)*100;
+        return `<div>
+          <div class="flex justify-between text-sm mb-1">
+            <span class="font-medium">${i+1}. ${fac}</span>
+            <span class="font-bold text-primary">${count} ราย</span>
+          </div>
+          <div class="w-full bg-gray-100 rounded-full h-3">
+            <div class="h-3 rounded-full" style="width:${pct}%;background:${['#0e7490','#8b5cf6','#f59e0b','#10b981','#ef4444','#06b6d4','#ec4899','#6366f1','#14b8a6','#d97706'][i%10]}"></div>
+          </div>
+        </div>`;
+      }).join(''):'<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>'}
+    </div>
+  </div>
+
+  <div class="card p-5">
+    <h3 class="font-bold text-gray-700 mb-4">📚 Top 10 สาขาวิชาที่ใช้บริการมากที่สุด</h3>
+    <div class="space-y-4">
+      ${topDep.length?topDep.map(([dep,count],i)=>{
+        const pct=(count/maxDep)*100;
+        return `<div>
+          <div class="flex justify-between text-sm mb-1">
+            <span class="font-medium">${i+1}. ${dep}</span>
+            <span class="font-bold text-primary">${count} ราย</span>
+          </div>
+          <div class="w-full bg-gray-100 rounded-full h-3">
+            <div class="h-3 rounded-full" style="width:${pct}%;background:${['#0e7490','#8b5cf6','#f59e0b','#10b981','#ef4444','#06b6d4','#ec4899','#6366f1','#14b8a6','#d97706'][i%10]}"></div>
+          </div>
+        </div>`;
+      }).join(''):'<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>'}
+    </div>
+  </div>`;
+}
+
+function renderSummaryReport(patients, disps, meds) {
+  const today=new Date();
+  const thisMonth=today.getMonth();
+  const thisYear=today.getFullYear();
+  
+  const todayP=patients.filter(p=>p.visit_date&&new Date(p.visit_date).toDateString()===today.toDateString());
+  const monthP=patients.filter(p=>{if(!p.visit_date)return false;const d=new Date(p.visit_date);return d.getMonth()===thisMonth&&d.getFullYear()===thisYear;});
+  
+  const todayDisp=disps.filter(d=>d.rx_date&&new Date(d.rx_date).toDateString()===today.toDateString());
+  const monthDisp=disps.filter(d=>{if(!d.rx_date)return false;const r=new Date(d.rx_date);return r.getMonth()===thisMonth&&r.getFullYear()===thisYear;});
+  
+  const lowStock=meds.filter(m=>(m.med_stock||0)<=(m.med_low_threshold||10));
+  const expiring=meds.filter(m=>m.med_expiry?((new Date(m.med_expiry)-new Date())/(1000*60*60*24))<=30:false);
+  
+  return `
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+    <div class="card p-4 border-l-4 border-blue-400">
+      <p class="text-xs text-gray-500">📅 วันนี้</p>
+      <p class="text-2xl font-bold text-primary mt-1">${todayP.length}</p>
+      <p class="text-xs text-gray-400">ผู้เข้ารับบริการ</p>
+    </div>
+    <div class="card p-4 border-l-4 border-purple-400">
+      <p class="text-xs text-gray-500">📊 เดือนนี้</p>
+      <p class="text-2xl font-bold text-primary mt-1">${monthP.length}</p>
+      <p class="text-xs text-gray-400">ผู้เข้ารับบริการ</p>
+    </div>
+    <div class="card p-4 border-l-4 border-green-400">
+      <p class="text-xs text-gray-500">💊 รวมทั้งหมด</p>
+      <p class="text-2xl font-bold text-primary mt-1">${patients.length}</p>
+      <p class="text-xs text-gray-400">ผู้เข้ารับบริการ</p>
+    </div>
+    <div class="card p-4 border-l-4 border-orange-400">
+      <p class="text-xs text-gray-500">🏥 จ่ายยาวันนี้</p>
+      <p class="text-2xl font-bold text-primary mt-1">${todayDisp.length}</p>
+      <p class="text-xs text-gray-400">รายการ</p>
+    </div>
+    <div class="card p-4 border-l-4 border-pink-400">
+      <p class="text-xs text-gray-500">📅 จ่ายยาเดือนนี้</p>
+      <p class="text-2xl font-bold text-primary mt-1">${monthDisp.length}</p>
+      <p class="text-xs text-gray-400">รายการ</p>
+    </div>
+    <div class="card p-4 border-l-4 border-red-400">
+      <p class="text-xs text-gray-500">⚠️ ยาต้องควบคุม</p>
+      <p class="text-2xl font-bold text-red-600 mt-1">${lowStock.length+expiring.length}</p>
+      <p class="text-xs text-gray-400">รายการ</p>
+    </div>
+  </div>
+
+  <div class="card p-5 mb-6">
+    <h3 class="font-bold text-gray-700 mb-4">⏰ ข้อมูลรายละเอียด</h3>
+    <table class="w-full text-sm">
+      <tbody>
+        <tr class="border-b"><td class="py-2"><strong>📅 วันที่รายงาน:</strong></td><td class="text-right">${formatDateTime(new Date().toISOString())}</td></tr>
+        <tr class="border-b"><td class="py-2"><strong>👥 ผู้เข้ารับบริการรวม:</strong></td><td class="text-right">${patients.length} ราย</td></tr>
+        <tr class="border-b"><td class="py-2"><strong>💊 จ่ายยาทั้งหมด:</strong></td><td class="text-right">${disps.length} รายการ</td></tr>
+        <tr class="border-b"><td class="py-2"><strong>📦 ยาในคลัง:</strong></td><td class="text-right">${meds.length} ชนิด</td></tr>
+        <tr><td class="py-2"><strong>⏰ สต็อกรวม:</strong></td><td class="text-right">${meds.reduce((s,m)=>s+(m.med_stock||0),0)} หน่วย</td></tr>
+      </tbody>
+    </table>
+  </div>`;
+}
+
+function renderExportReport(patients, disps, meds) {
+  return `
+  <div class="mb-6">
+    <h3 class="font-bold text-gray-700 mb-3">📅 ช่วงเวลา</h3>
+    <div class="flex flex-wrap gap-2 mb-4">
+      <button onclick="setDateRange('today')" class="btn-secondary text-sm" id="rangeToday">📌 วันนี้</button>
+      <button onclick="setDateRange('week')" class="btn-secondary text-sm" id="rangeWeek">📅 สัปดาห์นี้</button>
+      <button onclick="setDateRange('month')" class="btn-secondary text-sm" id="rangeMonth">📊 เดือนนี้</button>
+      <button onclick="setDateRange('year')" class="btn-secondary text-sm" id="rangeYear">📈 ปีนี้</button>
+      <button onclick="setDateRange('custom')" class="btn-secondary text-sm" id="rangeCustom">⚙️ กำหนดเอง</button>
+    </div>
+    <div id="customDateRange" class="hidden flex gap-2 mb-4">
+      <div>
+        <label class="block text-xs font-medium mb-1">จาก</label>
+        <input id="dateFrom" type="date" class="input-field" value="${new Date(Date.now()-30*24*60*60*1000).toISOString().split('T')[0]}">
+      </div>
+      <div>
+        <label class="block text-xs font-medium mb-1">ถึง</label>
+        <input id="dateTo" type="date" class="input-field" value="${new Date().toISOString().split('T')[0]}">
+      </div>
+      <button onclick="applyCustomDateRange()" class="btn-primary text-sm self-end">✅ ใช้</button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+    <!-- Top Medicines Report -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">💊 Top 5 ยาที่ใช้บ่อยที่สุด</h3>
+      <div id="topMedicinesReport" class="space-y-3">
+        ${renderTopMedicines(disps)}
+      </div>
+      <button onclick="downloadTopMedicinesReport()" class="btn-secondary text-xs w-full mt-3">📥 ดาวน์โหลด CSV</button>
+    </div>
+
+    <!-- Faculty Report -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">🎓 Top 5 คณะ/สาขา</h3>
+      <div id="topFacultyReport" class="space-y-3">
+        ${renderTopFacultyReport(patients)}
+      </div>
+      <button onclick="downloadFacultyReport()" class="btn-secondary text-xs w-full mt-3">📥 ดาวน์โหลด CSV</button>
+    </div>
+
+    <!-- Top Symptoms Report -->
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-700 mb-4">🤒 Top 5 อาการยอดฮิต</h3>
+      <div id="topSymptomsReport" class="space-y-3">
+        ${renderTopSymptomsReport(patients)}
+      </div>
+      <button onclick="downloadSymptomsReport()" class="btn-secondary text-xs w-full mt-3">📥 ดาวน์โหลด CSV</button>
+    </div>
+
+    <!-- Summary Box -->
+    <div class="card p-6 border-l-4 border-primary">
+      <h3 class="font-bold text-gray-700 mb-4">📊 สรุปข้อมูล</h3>
+      <div class="space-y-2 text-sm">
+        <p><strong>ผู้เข้ารับบริการ:</strong> <span class="text-primary font-bold">${patients.length} ราย</span></p>
+        <p><strong>รายการจ่ายยา:</strong> <span class="text-primary font-bold">${disps.length} รายการ</span></p>
+        <p><strong>ชนิดยา:</strong> <span class="text-primary font-bold">${meds.length} ชนิด</span></p>
+        <p><strong>สต็อกรวม:</strong> <span class="text-primary font-bold">${meds.reduce((s,m)=>s+(m.med_stock||0),0)} หน่วย</span></p>
+        <hr class="my-3">
+        <p class="text-xs text-gray-400">📅 ${formatDateTime(new Date().toISOString())}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card p-6">
+    <h3 class="font-bold text-gray-700 mb-4">📥 ส่งออกรายงานทั้งหมด</h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <button onclick="exportPatientCSV()" class="btn-primary flex items-center justify-center gap-2 py-2 text-sm">
+        <i data-lucide="download" style="width:16px;height:16px"></i>
+        👥 ผู้เข้ารับบริการ (CSV)
+      </button>
+      <button onclick="exportMedicineCSV()" class="btn-primary flex items-center justify-center gap-2 py-2 text-sm">
+        <i data-lucide="download" style="width:16px;height:16px"></i>
+        💊 รายงานยา (CSV)
+      </button>
+      <button onclick="exportDispensingCSV()" class="btn-primary flex items-center justify-center gap-2 py-2 text-sm">
+        <i data-lucide="download" style="width:16px;height:16px"></i>
+        🏥 จ่ายยา (CSV)
+      </button>
+      <button onclick="downloadMedicineReport()" class="btn-primary flex items-center justify-center gap-2 py-2 text-sm">
+        <i data-lucide="download" style="width:16px;height:16px"></i>
+        📊 สถิติ (CSV)
+      </button>
+    </div>
+  </div>`;
+}
+
+// Export functions
+function getFilteredDataByDateRange(dateFrom, dateTo) {
+  const from = new Date(dateFrom).getTime();
+  const to = new Date(dateTo).getTime() + (24*60*60*1000);
+  return {
+    patients: getAllPatients().filter(p => {
+      if(!p.visit_date) return false;
+      const t = new Date(p.visit_date).getTime();
+      return t >= from && t <= to;
+    }),
+    disps: getDispensings().filter(d => {
+      if(!d.rx_date) return false;
+      const t = new Date(d.rx_date).getTime();
+      return t >= from && t <= to;
+    })
+  };
+}
+
+function setDateRange(type) {
+  const today = new Date();
+  const custom = document.getElementById('customDateRange');
+  document.querySelectorAll('[id^="range"]').forEach(b => b.classList.remove('btn-primary'));
+  document.querySelectorAll('[id^="range"]').forEach(b => b.classList.add('btn-secondary'));
+  
+  let from, to;
+  if(type==='today') {
+    from = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    to = new Date(from);
+    custom.classList.add('hidden');
+    document.getElementById('rangeToday').classList.remove('btn-secondary');
+    document.getElementById('rangeToday').classList.add('btn-primary');
+  } else if(type==='week') {
+    const day = today.getDay();
+    from = new Date(today);
+    from.setDate(today.getDate() - day);
+    to = new Date(from);
+    to.setDate(from.getDate() + 6);
+    custom.classList.add('hidden');
+    document.getElementById('rangeWeek').classList.remove('btn-secondary');
+    document.getElementById('rangeWeek').classList.add('btn-primary');
+  } else if(type==='month') {
+    from = new Date(today.getFullYear(), today.getMonth(), 1);
+    to = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    custom.classList.add('hidden');
+    document.getElementById('rangeMonth').classList.remove('btn-secondary');
+    document.getElementById('rangeMonth').classList.add('btn-primary');
+  } else if(type==='year') {
+    from = new Date(today.getFullYear(), 0, 1);
+    to = new Date(today.getFullYear(), 11, 31);
+    custom.classList.add('hidden');
+    document.getElementById('rangeYear').classList.remove('btn-secondary');
+    document.getElementById('rangeYear').classList.add('btn-primary');
+  } else if(type==='custom') {
+    custom.classList.remove('hidden');
+    document.getElementById('rangeCustom').classList.remove('btn-secondary');
+    document.getElementById('rangeCustom').classList.add('btn-primary');
+    return;
+  }
+  
+  document.getElementById('dateFrom').value = from.toISOString().split('T')[0];
+  document.getElementById('dateTo').value = to.toISOString().split('T')[0];
+  updateReportData();
+}
+
+function applyCustomDateRange() {
+  updateReportData();
+}
+
+function getReportDateRange() {
+  const from = document.getElementById('dateFrom')?.value;
+  const to = document.getElementById('dateTo')?.value;
+  return { from: from||new Date().toISOString().split('T')[0], to: to||new Date().toISOString().split('T')[0] };
+}
+
+function updateReportData() {
+  const range = getReportDateRange();
+  const filtered = getFilteredDataByDateRange(range.from, range.to);
+  
+  const topMedsHtml = renderTopMedicines(filtered.disps);
+  const topFacHtml = renderTopFacultyReport(filtered.patients);
+  const topSymHtml = renderTopSymptomsReport(filtered.patients);
+  
+  const topMedsDiv = document.getElementById('topMedicinesReport');
+  const topFacDiv = document.getElementById('topFacultyReport');
+  const topSymDiv = document.getElementById('topSymptomsReport');
+  
+  if(topMedsDiv) topMedsDiv.innerHTML = topMedsHtml;
+  if(topFacDiv) topFacDiv.innerHTML = topFacHtml;
+  if(topSymDiv) topSymDiv.innerHTML = topSymHtml;
+}
+
+function renderTopMedicines(disps) {
+  const medCount = {};
+  const medQty = {};
+  disps.forEach(d => {
+    if(d.rx_med_name) {
+      medCount[d.rx_med_name] = (medCount[d.rx_med_name]||0) + 1;
+      medQty[d.rx_med_name] = (medQty[d.rx_med_name]||0) + (d.rx_quantity||0);
+    }
+  });
+  const topMeds = Object.entries(medQty).sort((a,b) => b[1] - a[1]).slice(0, 5);
+  const maxQty = topMeds[0] ? topMeds[0][1] : 1;
+  
+  return topMeds.length ? topMeds.map(([name, qty], i) => {
+    const pct = (qty/maxQty)*100;
+    return `<div>
+      <div class="flex justify-between text-sm mb-1">
+        <span class="font-medium">${i+1}. ${name}</span>
+        <span class="font-bold text-primary">${qty} (${medCount[name]||0}x)</span>
+      </div>
+      <div class="w-full bg-gray-100 rounded-full h-2">
+        <div class="h-2 rounded-full" style="width:${pct}%;background:${['#0e7490','#8b5cf6','#f59e0b','#10b981','#ef4444'][i%5]}"></div>
+      </div>
+    </div>`;
+  }).join('') : '<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>';
+}
+
+function renderTopFacultyReport(patients) {
+  const facCount = {};
+  const depCount = {};
+  patients.forEach(p => {
+    if(p.faculty) facCount[p.faculty] = (facCount[p.faculty]||0) + 1;
+    if(p.department) depCount[p.department] = (depCount[p.department]||0) + 1;
+  });
+  const topFac = Object.entries(facCount).sort((a,b) => b[1] - a[1]).slice(0, 3);
+  const topDep = Object.entries(depCount).sort((a,b) => b[1] - a[1]).slice(0, 2);
+  const maxF = topFac[0] ? topFac[0][1] : 1;
+  const maxD = topDep[0] ? topDep[0][1] : 1;
+  
+  let html = '<p class="text-xs font-bold text-gray-600 mb-2">🎓 คณะ Top 3</p>';
+  if(topFac.length) {
+    html += topFac.map(([fac, count], i) => {
+      const pct = (count/maxF)*100;
+      return `<div class="text-xs mb-2">
+        <div class="flex justify-between mb-1"><span>${i+1}. ${fac}</span><span class="font-bold">${count}</span></div>
+        <div class="w-full bg-gray-100 rounded-full h-1.5"><div class="h-1.5 rounded-full" style="width:${pct}%;background:${['#0e7490','#8b5cf6','#f59e0b'][i%3]}"></div></div>
+      </div>`;
+    }).join('');
+  } else {
+    html += '<p class="text-gray-400 text-xs">ยังไม่มีข้อมูล</p>';
+  }
+  
+  html += '<hr class="my-2"><p class="text-xs font-bold text-gray-600 mb-2">📚 สาขา Top 2</p>';
+  if(topDep.length) {
+    html += topDep.map(([dep, count], i) => {
+      const pct = (count/maxD)*100;
+      return `<div class="text-xs mb-2">
+        <div class="flex justify-between mb-1"><span>${i+1}. ${dep}</span><span class="font-bold">${count}</span></div>
+        <div class="w-full bg-gray-100 rounded-full h-1.5"><div class="h-1.5 rounded-full" style="width:${pct}%;background:${['#10b981','#ec4899'][i%2]}"></div></div>
+      </div>`;
+    }).join('');
+  } else {
+    html += '<p class="text-gray-400 text-xs">ยังไม่มีข้อมูล</p>';
+  }
+  return html;
+}
+
+function renderTopSymptomsReport(patients) {
+  const symCount = {};
+  patients.forEach(p => {
+    if(p.symptom_group) symCount[p.symptom_group] = (symCount[p.symptom_group]||0) + 1;
+  });
+  const topSym = Object.entries(symCount).sort((a,b) => b[1] - a[1]).slice(0, 5);
+  const maxSym = topSym[0] ? topSym[0][1] : 1;
+  
+  return topSym.length ? topSym.map(([sym, count], i) => {
+    const pct = (count/maxSym)*100;
+    return `<div>
+      <div class="flex justify-between text-sm mb-1">
+        <span class="font-medium">${i+1}. ${sym}</span>
+        <span class="font-bold text-primary">${count} ราย</span>
+      </div>
+      <div class="w-full bg-gray-100 rounded-full h-2">
+        <div class="h-2 rounded-full" style="width:${pct}%;background:${['#0e7490','#8b5cf6','#f59e0b','#10b981','#ef4444'][i%5]}"></div>
+      </div>
+    </div>`;
+  }).join('') : '<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>';
+}
+
+function downloadTopMedicinesReport() {
+  const range = getReportDateRange();
+  const filtered = getFilteredDataByDateRange(range.from, range.to);
+  const medQty = {};
+  filtered.disps.forEach(d => {
+    if(d.rx_med_name) medQty[d.rx_med_name] = (medQty[d.rx_med_name]||0) + (d.rx_quantity||0);
+  });
+  const topMeds = Object.entries(medQty).sort((a,b) => b[1] - a[1]);
+  
+  let csv = 'ระบบจัดการห้องพยาบาล มทร.พระนคร - รายงาน Top ยาที่ใช้บ่อย\n';
+  csv += 'ช่วงเวลา,'+range.from+' ถึง '+range.to+'\n\n';
+  csv += 'ลำดับ,ชื่อยา,จำนวนที่จ่ายไป\n';
+  topMeds.forEach(([name, qty], i) => {
+    csv += `"${i+1}","${name}","${qty}"\n`;
+  });
+  downloadCSV(csv, 'top_medicines_'+Date.now()+'.csv');
+}
+
+function downloadFacultyReport() {
+  const range = getReportDateRange();
+  const filtered = getFilteredDataByDateRange(range.from, range.to);
+  const facCount = {};
+  const depCount = {};
+  filtered.patients.forEach(p => {
+    if(p.faculty) facCount[p.faculty] = (facCount[p.faculty]||0) + 1;
+    if(p.department) depCount[p.department] = (depCount[p.department]||0) + 1;
+  });
+  
+  let csv = 'ระบบจัดการห้องพยาบาล มทร.พระนคร - รายงานคณะและสาขา\n';
+  csv += 'ช่วงเวลา,'+range.from+' ถึง '+range.to+'\n\n';
+  csv += '=== คณะ ===\n';
+  csv += 'ลำดับ,คณะ,จำนวน\n';
+  Object.entries(facCount).sort((a,b) => b[1] - a[1]).forEach(([fac, count], i) => {
+    csv += `"${i+1}","${fac}","${count}"\n`;
+  });
+  csv += '\n=== สาขาวิชา ===\n';
+  csv += 'ลำดับ,สาขา,จำนวน\n';
+  Object.entries(depCount).sort((a,b) => b[1] - a[1]).forEach(([dep, count], i) => {
+    csv += `"${i+1}","${dep}","${count}"\n`;
+  });
+  downloadCSV(csv, 'faculty_report_'+Date.now()+'.csv');
+}
+
+function downloadSymptomsReport() {
+  const range = getReportDateRange();
+  const filtered = getFilteredDataByDateRange(range.from, range.to);
+  const symCount = {};
+  filtered.patients.forEach(p => {
+    if(p.symptom_group) symCount[p.symptom_group] = (symCount[p.symptom_group]||0) + 1;
+  });
+  
+  let csv = 'ระบบจัดการห้องพยาบาล มทร.พระนคร - รายงานอาการยอดฮิต\n';
+  csv += 'ช่วงเวลา,'+range.from+' ถึง '+range.to+'\n\n';
+  csv += 'ลำดับ,อาการ,จำนวนผู้ป่วย\n';
+  Object.entries(symCount).sort((a,b) => b[1] - a[1]).forEach(([sym, count], i) => {
+    csv += `"${i+1}","${sym}","${count}"\n`;
+  });
+  downloadCSV(csv, 'symptoms_report_'+Date.now()+'.csv');
+}
+
+// Export functions
+function exportPatientCSV(){
+  const patients=getAllPatients();
+  let csv='ระบบจัดการห้องพยาบาล มทร.พระนคร - รายงานผู้เข้ารับบริการ\n';
+  csv+='วันที่รายงาน,'+formatDateTime(new Date().toISOString())+'\n\n';
+  csv+='ลำดับ,ประเภท,ชื่อ-สกุล,เลขบัตร,เพศ,ศาสนา,เบอร์โทร,วันที่เข้ารับบริการ,อาการ,วินิจฉัย\n';
+  patients.forEach((p,i)=>{
+    const type={student:'นักศึกษา',staff:'บุคลากร',outsider:'ผู้ป่วยนอก'}[p.patient_type]||'';
+    csv+=`"${i+1}","${type}","${p.full_name||'-'}","${p.id_card||'-'}","${p.gender||'-'}","${p.religion||'-'}","${p.phone||'-'}","${formatDateTime(p.visit_date)}","${p.symptom_group||'-'}","${p.diagnosis||'-'}"\n`;
+  });
+  downloadCSV(csv, 'patients_'+Date.now()+'.csv');
+}
+
+function exportMedicineCSV(){
+  const meds=getMedicines();
+  let csv='ระบบจัดการห้องพยาบาล มทร.พระนคร - รายงานยา\n';
+  csv+='วันที่รายงาน,'+formatDateTime(new Date().toISOString())+'\n\n';
+  csv+='ลำดับ,ชื่อยา,หมวดหมู่,สต็อก,หน่วย,Lot No,ตำแหน่งเก็บ,วันหมดอายุ,สถานะ\n';
+  meds.forEach((m,i)=>{
+    const daysLeft=m.med_expiry?Math.round((new Date(m.med_expiry)-new Date())/(1000*60*60*24)):null;
+    const status=(m.med_stock||0)<=(m.med_low_threshold||10)?'สต็อกต่ำ':(daysLeft&&daysLeft<=0)?'หมดอายุ':(daysLeft&&daysLeft<=30)?'ใกล้หมดอายุ':'พร้อมใช้';
+    csv+=`"${i+1}","${m.med_name||'-'}","${m.med_category||'-'}","${m.med_stock||0}","${m.med_unit||'-'}","${m.med_lot_no||'-'}","${m.med_storage_location||'-'}","${formatDate(m.med_expiry)}","${status}"\n`;
+  });
+  downloadCSV(csv, 'medicines_'+Date.now()+'.csv');
+}
+
+function exportDispensingCSV(){
+  const disps=getDispensings();
+  let csv='ระบบจัดการห้องพยาบาล มทร.พระนคร - รายงานจ่ายยา\n';
+  csv+='วันที่รายงาน,'+formatDateTime(new Date().toISOString())+'\n\n';
+  csv+='ลำดับ,รหัส RX,วันที่,ผู้ป่วย,อาการ,ยา,จำนวน,หน่วย,วิธีใช้\n';
+  disps.forEach((d,i)=>{
+    csv+=`"${i+1}","${d.rx_code||'-'}","${formatDateTime(d.rx_date)}","${d.rx_patient_name||'-'}","${d.rx_symptom||'-'}","${d.rx_med_name||'-'}","${d.rx_quantity||0}","${d.rx_unit||'-'}","${d.rx_instructions||'-'}"\n`;
+  });
+  downloadCSV(csv, 'dispensing_'+Date.now()+'.csv');
+}
+
+function downloadMedicineReport(){
+  const disps=getDispensings();
+  const medCount={};
+  disps.forEach(d=>{if(d.rx_med_name)medCount[d.rx_med_name]=(medCount[d.rx_med_name]||0)+(d.rx_quantity||0);});
+  const topMeds=Object.entries(medCount).sort((a,b)=>b[1]-a[1]).slice(0,15);
+  
+  let csv='ระบบจัดการห้องพยาบาล มทร.พระนคร - รายงานสถิติการใช้ยา\n';
+  csv+='วันที่รายงาน,'+formatDateTime(new Date().toISOString())+'\n\n';
+  csv+='ลำดับ,ชื่อยา,จำนวนที่จ่ายไป\n';
+  topMeds.forEach(([name,qty],i)=>{
+    csv+=`"${i+1}","${name}","${qty}"\n`;
+  });
+  downloadCSV(csv, 'medicine_stats_'+Date.now()+'.csv');
+}
+
+function downloadCSV(csv,filename){
+  const blob=new Blob([csv],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download=filename;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('ดาวน์โหลดสำเร็จ');
+}
+
+// ===== SETTINGS =====
+function renderSettings(){
+  const settings=getSettings();
+  const staffSettings=settings.filter(s=>s.setting_type==='staff');
+  const locationSettings=settings.filter(s=>s.setting_type==='location');
+  return `
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+    <!-- BACKUP & RECOVERY SECTION -->
+    <div class="card p-5 border-l-4 border-blue-400">
+      <h3 class="font-bold text-gray-700 mb-4">💾 สำรองและกู้คืนข้อมูล</h3>
+      <div class="space-y-3">
+        <div class="bg-blue-50 p-3 rounded-lg">
+          <p class="text-xs text-gray-600 mb-2">📊 สถานะการสำรอง:</p>
+          <p class="text-sm font-bold text-blue-600">${lastBackupTime ? '✅ บันทึกสำรองล่าสุด: ' + formatDateTime(lastBackupTime.toISOString()) : '❌ ยังไม่มีการสำรอง'}</p>
+          <p class="text-xs text-gray-500 mt-1">🔄 ระบบสำรองข้อมูลโดยอัตโนมัติทุก 5 นาที</p>
+        </div>
+        
+        ${backupData.length ? `
+        <div class="bg-green-50 p-3 rounded-lg">
+          <p class="text-xs text-gray-600">📦 ข้อมูลในการสำรอง: <span class="font-bold text-green-600">${backupData.length} รายการ</span></p>
+        </div>` : ''}
+        
+        <div class="flex gap-2">
+          <button onclick="createBackup()" class="btn-primary flex-1 text-sm flex items-center justify-center gap-1">
+            <span>💾</span> สำรองตอนนี้
+          </button>
+          <button onclick="restoreBackup()" class="btn-secondary flex-1 text-sm flex items-center justify-center gap-1 ${!backupData.length ? 'opacity-50 cursor-not-allowed' : ''}" ${!backupData.length ? 'disabled' : ''}>
+            <span>🔄</span> กู้คืน
+          </button>
+        </div>
+        
+        <p class="text-xs text-orange-600 bg-orange-50 p-2 rounded">⚠️ ก่อนทำการลบข้อมูลจำนวนมาก ให้สำรองข้อมูลไว้ก่อน</p>
+      </div>
+    </div>
+
+    <!-- DATA STATISTICS -->
+    <div class="card p-5 border-l-4 border-purple-400">
+      <h3 class="font-bold text-gray-700 mb-4">📊 สถิติข้อมูล</h3>
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <div class="bg-purple-50 p-3 rounded-lg">
+          <p class="text-xs text-gray-600">👥 ผู้ป่วยทั้งหมด</p>
+          <p class="text-2xl font-bold text-purple-600">${getAllPatients().length}</p>
+        </div>
+        <div class="bg-blue-50 p-3 rounded-lg">
+          <p class="text-xs text-gray-600">💊 ยาในคลัง</p>
+          <p class="text-2xl font-bold text-blue-600">${getMedicines().length}</p>
+        </div>
+        <div class="bg-green-50 p-3 rounded-lg">
+          <p class="text-xs text-gray-600">📋 จ่ายยา</p>
+          <p class="text-2xl font-bold text-green-600">${getDispensings().length}</p>
+        </div>
+        <div class="bg-orange-50 p-3 rounded-lg">
+          <p class="text-xs text-gray-600">📥 นำส่ง</p>
+          <p class="text-2xl font-bold text-orange-600">${getReferrals().length}</p>
+        </div>
+      </div>
+      <p class="text-xs text-gray-400 mt-3">📅 โฟลเดอร์: ${Math.round(allData.length/999*100)}% จากขีดจำกัด 999 รายการ</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-gray-700">👩‍⚕️ ข้อมูลเจ้าหน้าที่</h3>
+        <button class="btn-primary text-xs py-1" onclick="openSettingForm('staff')">➕ เพิ่ม</button>
+      </div>
+      ${staffSettings.length?staffSettings.map(s=>`
+      <div class="flex items-center justify-between py-2 border-b border-gray-50">
+        <div><p class="font-medium text-sm">${s.setting_name||'-'}</p><p class="text-xs text-gray-400">${s.setting_value||'-'}</p></div>
+        <div class="flex gap-1">
+          <button onclick="viewSetting('${s.__backendId}')" class="p-1">👁️</button>
+          <button onclick="openSettingForm('staff','${s.__backendId}')" class="p-1">📝</button>
+          <button onclick="confirmDeleteSetting('${s.__backendId}')" class="p-1">🗑️</button>
+        </div>
+      </div>`).join(''):'<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>'}
+    </div>
+    <div class="card p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-gray-700">📍 ข้อมูลสถานที่</h3>
+        <button class="btn-primary text-xs py-1" onclick="openSettingForm('location')">➕ เพิ่ม</button>
+      </div>
+      ${locationSettings.length?locationSettings.map(s=>`
+      <div class="flex items-center justify-between py-2 border-b border-gray-50">
+        <div><p class="font-medium text-sm">${s.setting_name||'-'}</p><p class="text-xs text-gray-400">${s.setting_value||'-'}</p></div>
+        <div class="flex gap-1">
+          <button onclick="viewSetting('${s.__backendId}')" class="p-1">👁️</button>
+          <button onclick="openSettingForm('location','${s.__backendId}')" class="p-1">📝</button>
+          <button onclick="confirmDeleteSetting('${s.__backendId}')" class="p-1">🗑️</button>
+        </div>
+      </div>`).join(''):'<p class="text-gray-400 text-sm">ยังไม่มีข้อมูล</p>'}
+    </div>
+  </div>`;
+}
+
+function openSettingForm(type,editId=null){
+  const s=editId?allData.find(d=>d.__backendId===editId):null;
+  const label=type==='staff'?'เจ้าหน้าที่':'สถานที่';
+  const modal=document.createElement('div');modal.className='modal-overlay';modal.id='setModal';
+  modal.innerHTML=`
+  <div class="bg-white rounded-2xl w-full max-w-md max-h-[90%] overflow-auto mx-4 fade-in">
+    <div class="sticky top-0 bg-white border-b px-6 py-4 flex justify-between z-10">
+      <h2 class="font-bold">${s?'แก้ไข':'เพิ่ม'}${label}</h2>
+      <button onclick="document.getElementById('setModal').remove()" class="text-gray-400 text-2xl">&times;</button>
+    </div>
+    <form onsubmit="return false" class="p-6 space-y-4">
+      <div><label for="sf_name" class="block text-sm font-medium mb-1">ชื่อ *</label><input id="sf_name" class="input-field" value="${s?.setting_name||''}"></div>
+      <div><label for="sf_value" class="block text-sm font-medium mb-1">รายละเอียด</label><textarea id="sf_value" class="input-field" rows="3">${s?.setting_value||''}</textarea></div>
+      <div class="flex gap-3"><button type="button" id="saveSetBtn" onclick="saveSetting('${type}','${editId||''}')" class="btn-primary flex-1">บันทึก</button><button type="button" onclick="document.getElementById('setModal').remove()" class="btn-secondary flex-1">ยกเลิก</button></div>
+    </form>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+async function saveSetting(type,editId){
+  const name=document.getElementById('sf_name')?.value;
+  if(!name){showToast('กรุณากรอกชื่อ','error');return;}
+  if(!editId&&allData.length>=999){showToast('ข้อมูลเต็ม','error');return;}
+  const btn=document.getElementById('saveSetBtn');btn.disabled=true;btn.textContent='...';
+  const data={
+    record_type:'setting',patient_type:'',full_name:'',id_card:'',student_id:'',year:'',faculty:'',department:'',division:'',position:'',outsider_type:'',gender:'',weight:0,height:0,blood_group:'',religion:'',phone:'',treatment_rights:'',underlying_disease:'',drug_allergy:'',food_allergy:'',temperature:0,pr:0,bp_systolic:0,bp_diastolic:0,spo2:0,dtx:0,pain_score:0,symptom_group:'',diagnosis:'',details:'',staff_name:'',visit_date:'',
+    med_name:'',med_category:'',med_stock:0,med_unit:'',med_expiry:'',med_low_threshold:0,
+    rx_code:'',rx_patient_name:'',rx_med_name:'',rx_quantity:0,rx_instructions:'',rx_date:'',
+    setting_type:type,setting_name:name,setting_value:document.getElementById('sf_value')?.value||''
+  };
+  let r;
+  if(editId){const ex=allData.find(d=>d.__backendId===editId);r=await window.dataSdk.update({...ex,...data});}
+  else r=await window.dataSdk.create(data);
+  if(r.isOk){showToast('บันทึกสำเร็จ');document.getElementById('setModal')?.remove();}
+  else{showToast('ผิดพลาด','error');btn.disabled=false;btn.textContent='บันทึก';}
+}
+
+function viewSetting(id){
+  const s=allData.find(d=>d.__backendId===id);if(!s)return;
+  const modal=document.createElement('div');modal.className='modal-overlay';modal.id='viewSetModal';
+  modal.innerHTML=`<div class="bg-white rounded-2xl p-6 max-w-md mx-4 fade-in">
+    <div class="flex justify-between mb-4"><h2 class="font-bold">${s.setting_type==='staff'?'👩‍⚕️':'📍'} ${s.setting_name}</h2><button onclick="document.getElementById('viewSetModal').remove()" class="text-gray-400 text-2xl">&times;</button></div>
+    <p class="text-sm">${s.setting_value||'-'}</p>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+function confirmDeleteSetting(id){
+  const s=allData.find(d=>d.__backendId===id);if(!s)return;
+  const modal=document.createElement('div');modal.className='modal-overlay';modal.id='delSetModal';
+  modal.innerHTML=`<div class="bg-white rounded-2xl p-6 max-w-sm mx-4 fade-in text-center">
+    <p class="text-4xl mb-3">⚠️</p><h3 class="font-bold mb-2">ยืนยันลบ</h3><p class="text-sm text-gray-500 mb-4">"${s.setting_name}"</p>
+    <div class="flex gap-3"><button id="delSetConfBtn" onclick="deleteSetting('${id}')" class="btn-danger flex-1">ลบ</button><button onclick="document.getElementById('delSetModal').remove()" class="btn-secondary flex-1">ยกเลิก</button></div>
+  </div>`;
+  document.body.appendChild(modal);
+}
+
+async function deleteSetting(id){
+  const s=allData.find(d=>d.__backendId===id);if(!s)return;
+  const btn=document.getElementById('delSetConfBtn');if(btn){btn.disabled=true;btn.textContent='...';}
+  const r=await window.dataSdk.delete(s);
+  if(r.isOk){showToast('ลบสำเร็จ');document.getElementById('delSetModal')?.remove();}
+  else{showToast('ผิดพลาด','error');if(btn){btn.disabled=false;btn.textContent='ลบ';}}
+}
+
+// ===== DATA SDK INIT =====
+const dataHandler = {
+  onDataChanged(data) {
+    allData = data;
+    invalidateCache(); // Clear cache when data changes
+    if(isLoggedIn) renderPage();
+    updateAlerts(); // Update alerts efficiently
+  }
+};
+
+(async function(){
+  // Element SDK
+  const defaultConfig = {
+    clinic_name: 'ห้องพยาบาล มทร.พระนคร',
+    background_color: '#f9fafb',
+    surface_color: '#ffffff',
+    text_color: '#1f2937',
+    primary_color: '#0e7490',
+    accent_color: '#f59e0b'
+  };
+
+  if(window.elementSdk){
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async(config)=>{
+        document.body.style.background = config.background_color||defaultConfig.background_color;
+        document.querySelectorAll('.card').forEach(c=>c.style.background=config.surface_color||defaultConfig.surface_color);
+        document.getElementById('sidebarTitle').textContent = config.clinic_name||defaultConfig.clinic_name;
+      },
+      mapToCapabilities:(config)=>({
+        recolorables:[
+          {get:()=>config.background_color||defaultConfig.background_color,set:v=>{config.background_color=v;window.elementSdk.setConfig({background_color:v})}},
+          {get:()=>config.surface_color||defaultConfig.surface_color,set:v=>{config.surface_color=v;window.elementSdk.setConfig({surface_color:v})}},
+          {get:()=>config.text_color||defaultConfig.text_color,set:v=>{config.text_color=v;window.elementSdk.setConfig({text_color:v})}},
+          {get:()=>config.primary_color||defaultConfig.primary_color,set:v=>{config.primary_color=v;window.elementSdk.setConfig({primary_color:v})}},
+          {get:()=>config.accent_color||defaultConfig.accent_color,set:v=>{config.accent_color=v;window.elementSdk.setConfig({accent_color:v})}}
+        ],
+        borderables:[],
+        fontEditable:undefined,
+        fontSizeable:undefined
+      }),
+      mapToEditPanelValues:(config)=>new Map([
+        ['clinic_name',config.clinic_name||defaultConfig.clinic_name]
+      ])
+    });
+  }
+
+  // Data SDK
+  if(window.dataSdk){
+    const r = await window.dataSdk.init(dataHandler);
+    if(!r.isOk) console.error('Data SDK init failed');
+  }
+})();
+
+// Init icons & clock
+lucide.createIcons();
+updateClock();
+
+// Enter key login
+document.getElementById('loginPass')?.addEventListener('keydown',e=>{if(e.key==='Enter')handleLogin();});
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e9eb88282c14f51',t:'MTc3NTc5MjMyOC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
